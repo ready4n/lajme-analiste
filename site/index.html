@@ -25,7 +25,10 @@
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   body { margin: 0; background: var(--bg); color: var(--text);
          font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; font-size: 16px; }
-  header { position: sticky; top: 0; z-index: 5; background: var(--bar); color: #fff;
+  .topbar { position: sticky; top: 0; z-index: 5; background: var(--bg); box-shadow: 0 1px 0 var(--line); }
+  .topbar .filters { padding: 8px 12px 0; margin: 0; }
+  .topbar .status { padding: 0 14px 8px; margin: 4px 0 0; }
+  header { background: var(--bar); color: #fff;
            padding: calc(env(safe-area-inset-top) + 10px) 14px 10px; display: flex; align-items: center; gap: 8px; }
   header h1 { font-size: 19px; margin: 0; flex: 1; }
   header button { background: rgba(255,255,255,.15); color: #fff; border: 0; border-radius: 10px;
@@ -54,14 +57,22 @@
   .news .body { display: flex; gap: 10px; align-items: flex-start; }
   .thumb { width: 84px; height: 84px; flex: none; border-radius: 10px; object-fit: cover; background: var(--line); margin-top: 6px; }
   .thumb.logo { object-fit: contain; padding: 18px; background: var(--bg); }
-  .filters { display: flex; gap: 6px; overflow-x: auto; margin: 4px 0 8px; }
+  .filters { display: flex; gap: 6px; overflow-x: auto; margin: 4px 0 8px; scrollbar-width: none; }
+  .filters::-webkit-scrollbar { display: none; }
+  .btn.full { width: 100%; display: block; margin-bottom: 8px; white-space: nowrap; }
+  .page { position: fixed; inset: 0; z-index: 15; background: var(--bg); overflow-y: auto; display: none;
+          -webkit-overflow-scrolling: touch; }
+  .page.show { display: block; }
+  .card h3 { margin: 0 0 8px; font-size: 16px; }
+  .tr { flex: none; border: 1px solid var(--line); border-radius: 8px; padding: 2px 7px; font-size: 12px;
+        color: var(--text); text-decoration: none; background: var(--bg); }
   .filters button { flex: none; border: 1px solid var(--line); background: var(--card); color: var(--text);
                     border-radius: 16px; padding: 7px 12px; font-size: 14px; }
   .filters button.on { background: var(--blue); color: #fff; border-color: var(--blue); }
   .status { color: var(--muted); font-size: 13px; margin: 4px 2px 10px; }
-  a.news { display: block; text-decoration: none; color: inherit; background: var(--card);
-           border-radius: 14px; padding: 12px; margin-bottom: 8px; }
-  a.news:active { opacity: .6; }
+  .news { display: block; color: inherit; background: var(--card); cursor: pointer;
+          border-radius: 14px; padding: 12px; margin-bottom: 8px; }
+  .news:active { opacity: .6; }
   .news .top { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--muted); }
   .tag { border-radius: 6px; padding: 2px 6px; font-weight: 600; font-size: 12px; max-width: 60%;
          white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -87,42 +98,72 @@
 </style>
 </head>
 <body>
-<header>
-  <h1>Lajme – Analistë</h1>
-  <button id="btnRefresh" title="Rifresko">🔄</button>
-  <button id="btnSettings" title="Cilësimet">⚙️</button>
-</header>
-
-<main>
-  <div class="card">
-    <div class="row">
-      <button class="btn green grow" id="btnAddName">➕ Shto Emër</button>
-      <button class="btn blue grow" id="btnAddTicker">➕ Shto Ticker</button>
-    </div>
-    <div class="row" style="margin-top:10px">
-      <span>Ditët prapa:</span>
-      <input type="number" id="days" min="1" max="365" inputmode="numeric" style="width:80px">
-      <button class="btn purple" id="btnDays">✔ Apliko</button>
-    </div>
-    <div class="switch" style="margin-top:10px">
-      <span>🖼 Shfaq imazhet</span>
-      <input type="checkbox" id="images" style="width:22px;height:22px">
-    </div>
-    <div class="muted" style="margin-top:10px">
-      📖 <b>Reading Mode:</b> lajmi hapet në Safari — shtyp <b>aA → Show Reader</b> në shiritin e adresës për tekstin e pastër.
-    </div>
-  </div>
-
-  <div class="card">
-    <div class="follow-head" id="followHead"><span id="followTitle">Duke ndjekur</span><span id="followArrow">▲</span></div>
-    <div class="chips" id="chips"></div>
-  </div>
-
+<div class="topbar">
+  <header>
+    <h1>Lajme – Analistë</h1>
+    <button id="btnRefresh" title="Rifresko">🔄</button>
+    <button id="btnSettings" title="Cilësimet">⚙️</button>
+  </header>
   <div class="filters" id="filters"></div>
   <div class="status" id="status">Duke ngarkuar...</div>
+</div>
+
+<main>
   <div id="list"></div>
-  <p class="muted">💡 Prek një lajm për ta hapur. Lajmet përditësohen automatikisht çdo 30 minuta.</p>
+  <p class="muted">💡 Prek një lajm për ta hapur. 🇦🇱 e hap të përkthyer në shqip (Google Translate). Lajmet përditësohen automatikisht çdo 30 minuta.</p>
 </main>
+
+<!-- Faqja: Cilësimet -->
+<div class="page" id="settingsPage">
+  <div class="topbar"><header>
+    <button id="btnBack" title="Mbrapa">←</button>
+    <h1>⚙️ Cilësimet</h1>
+  </header></div>
+  <main>
+    <div class="card">
+      <button class="btn green full" id="btnAddName">➕ Shto Emër</button>
+      <button class="btn blue full" id="btnAddTicker" style="margin-bottom:0">➕ Shto Ticker</button>
+    </div>
+    <div class="card">
+      <div class="row">
+        <span>Ditët prapa:</span>
+        <input type="number" id="days" min="1" max="365" inputmode="numeric" style="width:80px">
+        <button class="btn purple" id="btnDays">✔ Apliko</button>
+      </div>
+      <div class="switch" style="margin-top:10px">
+        <span>🖼 Shfaq imazhet</span>
+        <input type="checkbox" id="images" style="width:22px;height:22px">
+      </div>
+      <div class="muted" style="margin-top:10px">
+        📖 <b>Reading Mode:</b> lajmi hapet në Safari — shtyp <b>aA → Show Reader</b> në shiritin e adresës për tekstin e pastër.<br>
+        🇦🇱 <b>Shqip:</b> butoni 🇦🇱 te çdo lajm e hap artikullin të përkthyer me Google Translate (kërkon internet).
+      </div>
+    </div>
+    <div class="card">
+      <div class="follow-head"><span id="followTitle">Duke ndjekur</span></div>
+      <div class="muted">Prek emrin për ta fshehur/shfaqur (👁/🚫). ✕ e fshin përgjithmonë.</div>
+      <div class="chips" id="chips"></div>
+    </div>
+    <div class="card">
+      <h3>🔑 Lidhja me GitHub</h3>
+      <p class="muted">Duhet vetëm një herë. I lejon aplikacionit të shtojë/heqë emra e ticker-a dhe ta rifreskojë lajmet menjëherë.
+        Token-i ruhet vetëm në këtë iPhone.</p>
+      <ol class="help">
+        <li>Hap <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">github.com/settings/personal-access-tokens/new</a></li>
+        <li><b>Token name:</b> lajme-iphone · <b>Expiration:</b> 1 vit (ose “No expiration”)</li>
+        <li><b>Repository access:</b> Only select repositories → <b>lajme-analiste</b></li>
+        <li><b>Permissions → Repository:</b> <b>Contents</b> = Read and write, <b>Actions</b> = Read and write</li>
+        <li><b>Generate token</b>, kopjoje dhe ngjite këtu poshtë.</li>
+      </ol>
+      <input type="password" id="tokenInput" placeholder="github_pat_..." autocomplete="off">
+      <div id="tokenMsg" class="muted" style="margin-top:6px"></div>
+      <div class="row" style="justify-content:flex-end;margin-top:10px">
+        <button class="btn ghost" id="tokenClear">Fshi</button>
+        <button class="btn blue" id="tokenSave">Ruaj &amp; Provo</button>
+      </div>
+    </div>
+  </main>
+</div>
 
 <!-- Dialogu: Shto Emër -->
 <div class="overlay" id="dlgName"><div class="sheet">
@@ -146,26 +187,7 @@
   </div>
 </div></div>
 
-<!-- Dialogu: Cilësimet / token -->
-<div class="overlay" id="dlgSettings"><div class="sheet">
-  <h2>⚙️ Lidhja me GitHub</h2>
-  <p class="muted">Duhet vetëm një herë. I lejon aplikacionit të shtojë/heqë emra e ticker-a dhe ta rifreskojë lajmet menjëherë.
-    Token-i ruhet vetëm në këtë iPhone.</p>
-  <ol class="help">
-    <li>Hap <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">github.com/settings/personal-access-tokens/new</a></li>
-    <li><b>Token name:</b> lajme-iphone · <b>Expiration:</b> 1 vit (ose “No expiration”)</li>
-    <li><b>Repository access:</b> Only select repositories → <b>lajme-analiste</b></li>
-    <li><b>Permissions → Repository:</b> <b>Contents</b> = Read and write, <b>Actions</b> = Read and write</li>
-    <li><b>Generate token</b>, kopjoje dhe ngjite këtu poshtë.</li>
-  </ol>
-  <input type="password" id="tokenInput" placeholder="github_pat_..." autocomplete="off">
-  <div id="tokenMsg" class="muted" style="margin-top:6px"></div>
-  <div class="row" style="justify-content:flex-end;margin-top:10px">
-    <button class="btn ghost" id="tokenClear">Fshi</button>
-    <button class="btn ghost" data-close>Mbyll</button>
-    <button class="btn blue" id="tokenSave">Ruaj &amp; Provo</button>
-  </div>
-</div></div>
+
 
 <script>
 "use strict";
@@ -183,7 +205,6 @@ let data = null;                          // news.json
 let pending = LS.get("pendingCfg", null); // ndryshime të dërguara, që s'kanë dalë ende në server
 let days = LS.get("days", 30);
 let filter = LS.get("filter", "ALL");
-let followOpen = LS.get("followOpen", true);
 let hidden = new Set(LS.get("hidden", []));   // "n:Emri" / "t:SIMBOLI" — të fshehur, jo të fshirë
 let showImages = LS.get("images", true);
 const keyN = (n) => "n:" + n, keyT = (s) => "t:" + s;
@@ -230,9 +251,7 @@ function render() {
   $("followTitle").textContent = `Duke ndjekur (${c.names.length} emra, ${c.tickers.length} ticker` +
     (nHidden ? ` · ${nHidden} ${nHidden === 1 ? "i fshehur" : "të fshehur"})` : ")");
   $("images").checked = showImages;
-  $("followArrow").textContent = followOpen ? "▲" : "▼";
   const chips = $("chips");
-  chips.style.display = followOpen ? "flex" : "none";
   chips.innerHTML = "";
   c.names.forEach((n) => chips.appendChild(chip("👤 " + n, keyN(n), () => removeName(n))));
   c.tickers.forEach((t) => chips.appendChild(chip("📈 " + t.symbol, keyT(t.symbol), () => removeTicker(t.symbol))));
@@ -257,20 +276,24 @@ function render() {
       f.appendChild(b);
     });
 
-  $("list").innerHTML = shown.map((it) => {
+  $("list").innerHTML = (!c.names.length && !c.tickers.length)
+    ? '<p class="muted">Lista është bosh — shto një emër ose ticker te ⚙️ Cilësimet.</p>' : "";
+  $("list").innerHTML += shown.map((it) => {
     const logo = favicon(it.src_url);
     const img = !showImages ? "" : it.img
       ? `<img class="thumb" loading="lazy" referrerpolicy="no-referrer" src="${esc(it.img)}" data-logo="${esc(logo)}" onerror="thumbFail(this)">`
       : (logo ? `<img class="thumb logo" loading="lazy" src="${esc(logo)}" onerror="this.remove()">` : "");
+    const tr = it.url
+      ? `<a class="tr" href="https://translate.google.com/translate?sl=auto&tl=sq&u=${encodeURIComponent(it.url)}" target="_blank" rel="noopener" onclick="event.stopPropagation()">🇦🇱</a>` : "";
     return `
-    <a class="news" href="${esc(it.url || it.link)}" target="_blank" rel="noopener">
+    <div class="news" data-href="${esc(it.url || it.link)}">
       <div class="top"><span class="tag ${it.kind}">${it.kind === "ticker" ? "📈 " : "👤 "}${esc(it.label)}</span>
-        <span class="grow"></span><span>${fmtDate(it.t)}</span></div>
+        <span class="grow"></span><span>${fmtDate(it.t)}</span>${tr}</div>
       <div class="body">${img}<div class="grow">
         <div class="title">${esc(it.title)}</div>
         ${it.source ? `<div class="src">${esc(it.source)}</div>` : ""}
       </div></div>
-    </a>`;
+    </div>`;
   }).join("");
 
   if (!pollTimer && data) {
@@ -326,8 +349,8 @@ function b64decode(b64) { return decodeURIComponent(escape(atob(b64.replace(/\n/
 
 function needToken() {
   if (token()) return false;
-  alert("Për të ndryshuar listën duhet lidhja me GitHub (një herë). Po hap cilësimet.");
-  openDlg("dlgSettings");
+  alert("Për të ndryshuar listën duhet lidhja me GitHub (një herë) — shih “🔑 Lidhja me GitHub” poshtë te Cilësimet.");
+  openSettings();
   return true;
 }
 
@@ -477,14 +500,20 @@ $("btnDays").onclick = () => {
   days = v; LS.set("days", v); render();
 };
 $("images").onchange = () => { showImages = $("images").checked; LS.set("images", showImages); render(); };
-$("followHead").onclick = () => { followOpen = !followOpen; LS.set("followOpen", followOpen); render(); };
 $("btnRefresh").onclick = refreshNow;
 
-$("btnSettings").onclick = () => {
+function openSettings() {
   $("tokenInput").value = token();
   $("tokenMsg").textContent = token() ? "Token-i është i ruajtur." : "Pa token: lajmet lexohen, por lista s'mund të ndryshohet nga iPhone.";
-  openDlg("dlgSettings");
-};
+  $("settingsPage").classList.add("show");
+}
+$("btnSettings").onclick = openSettings;
+$("btnBack").onclick = () => $("settingsPage").classList.remove("show");
+// Hap lajmin (karta e plotë është e prekshme)
+$("list").addEventListener("click", (e) => {
+  const card = e.target.closest(".news");
+  if (card && !e.target.closest("a")) window.open(card.dataset.href, "_blank", "noopener");
+});
 $("tokenSave").onclick = async () => {
   const v = $("tokenInput").value.trim();
   if (!v) return;
