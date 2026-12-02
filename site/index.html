@@ -1,0 +1,469 @@
+<!DOCTYPE html>
+<html lang="sq">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Lajme Analistë</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Lajme Analistë">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#0D47A1">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-180.png">
+<link rel="manifest" href="manifest.webmanifest">
+<style>
+  :root {
+    --bg: #f2f2f7; --card: #fff; --text: #1c1c1e; --muted: #6e6e73; --line: #e5e5ea;
+    --blue: #1565c0; --green: #2e7d32; --red: #c62828; --purple: #6a1b9a; --bar: #0d47a1;
+    --chipN: #e8f5e9; --chipT: #e3f2fd;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #000; --card: #1c1c1e; --text: #f2f2f7; --muted: #98989f; --line: #38383a;
+            --blue: #64b5f6; --green: #81c784; --chipN: #1b3320; --chipT: #102a43; }
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body { margin: 0; background: var(--bg); color: var(--text);
+         font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; font-size: 16px; }
+  header { position: sticky; top: 0; z-index: 5; background: var(--bar); color: #fff;
+           padding: calc(env(safe-area-inset-top) + 10px) 14px 10px; display: flex; align-items: center; gap: 8px; }
+  header h1 { font-size: 19px; margin: 0; flex: 1; }
+  header button { background: rgba(255,255,255,.15); color: #fff; border: 0; border-radius: 10px;
+                  font-size: 18px; width: 40px; height: 36px; }
+  main { padding: 12px 12px calc(env(safe-area-inset-bottom) + 24px); max-width: 760px; margin: 0 auto; }
+  .card { background: var(--card); border-radius: 14px; padding: 12px; margin-bottom: 10px; }
+  .row { display: flex; gap: 8px; align-items: center; }
+  .btn { border: 0; border-radius: 10px; color: #fff; padding: 11px 12px; font-size: 15px; font-weight: 600; }
+  .btn.green { background: #2e7d32; } .btn.blue { background: #1565c0; } .btn.purple { background: #6a1b9a; }
+  .btn.ghost { background: transparent; color: var(--blue); padding: 8px; }
+  .grow { flex: 1; }
+  input[type=text], input[type=number], input[type=password] {
+    font-size: 16px; padding: 10px; border-radius: 10px; border: 1px solid var(--line);
+    background: var(--bg); color: var(--text); width: 100%; }
+  .muted { color: var(--muted); font-size: 13px; }
+  .follow-head { display: flex; justify-content: space-between; font-weight: 600; cursor: pointer; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+  .chip { border: 1px solid var(--line); border-radius: 16px; padding: 6px 10px; font-size: 13px;
+          background: var(--bg); color: var(--text); max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .chip b { color: var(--muted); margin-left: 6px; font-weight: 400; }
+  .filters { display: flex; gap: 6px; overflow-x: auto; margin: 4px 0 8px; }
+  .filters button { flex: none; border: 1px solid var(--line); background: var(--card); color: var(--text);
+                    border-radius: 16px; padding: 7px 12px; font-size: 14px; }
+  .filters button.on { background: var(--blue); color: #fff; border-color: var(--blue); }
+  .status { color: var(--muted); font-size: 13px; margin: 4px 2px 10px; }
+  a.news { display: block; text-decoration: none; color: inherit; background: var(--card);
+           border-radius: 14px; padding: 12px; margin-bottom: 8px; }
+  a.news:active { opacity: .6; }
+  .news .top { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--muted); }
+  .tag { border-radius: 6px; padding: 2px 6px; font-weight: 600; font-size: 12px; max-width: 60%;
+         white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .tag.name { background: var(--chipN); color: var(--green); }
+  .tag.ticker { background: var(--chipT); color: var(--blue); }
+  .news .title { font-size: 15.5px; font-weight: 500; margin: 6px 0 4px; line-height: 1.35; }
+  .news .src { font-size: 12px; color: var(--muted); }
+  .switch { display: flex; align-items: center; justify-content: space-between; }
+  /* Dialog */
+  /* dialogët lart, që tastiera e iPhone të mos i mbulojë */
+  .overlay { position: fixed; inset: 0; background: rgba(0,0,0,.45); z-index: 20; display: none;
+             align-items: flex-start; justify-content: center; }
+  .overlay.show { display: flex; }
+  .sheet { background: var(--card); width: 100%; max-width: 560px; border-radius: 0 0 18px 18px;
+           padding: calc(env(safe-area-inset-top) + 14px) 16px 16px; max-height: 80vh; overflow-y: auto; }
+  .sheet h2 { margin: 0 0 10px; font-size: 18px; }
+  .sugg { list-style: none; margin: 8px 0; padding: 0; }
+  .sugg li { display: flex; gap: 10px; padding: 10px 4px; border-bottom: 1px solid var(--line); align-items: center; }
+  .sugg .sym { font-family: ui-monospace, Menlo, monospace; font-weight: 700; color: var(--blue); width: 70px; flex: none; }
+  .sugg .nm { font-size: 13px; } .sugg .ex { font-size: 11px; color: var(--muted); }
+  ol.help { padding-left: 20px; font-size: 14px; line-height: 1.5; }
+  .ok { color: var(--green); } .err { color: var(--red); }
+</style>
+</head>
+<body>
+<header>
+  <h1>Lajme – Analistë</h1>
+  <button id="btnRefresh" title="Rifresko">🔄</button>
+  <button id="btnSettings" title="Cilësimet">⚙️</button>
+</header>
+
+<main>
+  <div class="card">
+    <div class="row">
+      <button class="btn green grow" id="btnAddName">➕ Shto Emër</button>
+      <button class="btn blue grow" id="btnAddTicker">➕ Shto Ticker</button>
+    </div>
+    <div class="row" style="margin-top:10px">
+      <span>Ditët prapa:</span>
+      <input type="number" id="days" min="1" max="365" inputmode="numeric" style="width:80px">
+      <button class="btn purple" id="btnDays">✔ Apliko</button>
+    </div>
+    <div class="muted" style="margin-top:10px">
+      📖 <b>Reading Mode:</b> lajmi hapet në Safari — shtyp <b>aA → Show Reader</b> në shiritin e adresës për tekstin e pastër.
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="follow-head" id="followHead"><span id="followTitle">Duke ndjekur</span><span id="followArrow">▲</span></div>
+    <div class="chips" id="chips"></div>
+  </div>
+
+  <div class="filters" id="filters"></div>
+  <div class="status" id="status">Duke ngarkuar...</div>
+  <div id="list"></div>
+  <p class="muted">💡 Prek një lajm për ta hapur. Lajmet përditësohen automatikisht çdo 30 minuta.</p>
+</main>
+
+<!-- Dialogu: Shto Emër -->
+<div class="overlay" id="dlgName"><div class="sheet">
+  <h2>Shto Emër</h2>
+  <input type="text" id="nameInput" placeholder="Emri (dhe firma nëse do)" autocapitalize="words">
+  <div class="row" style="justify-content:flex-end;margin-top:10px">
+    <button class="btn ghost" data-close>Anulo</button>
+    <button class="btn green" id="nameAdd">Shto</button>
+  </div>
+</div></div>
+
+<!-- Dialogu: Shto Ticker -->
+<div class="overlay" id="dlgTicker"><div class="sheet">
+  <h2>Shto Ticker (US market)</h2>
+  <input type="text" id="tickerInput" placeholder="p.sh. NVDA ose nvidia" autocapitalize="characters" autocomplete="off" autocorrect="off" spellcheck="false">
+  <div class="muted" id="tickerInfo" style="margin-top:6px"></div>
+  <ul class="sugg" id="sugg"></ul>
+  <div class="row" style="justify-content:flex-end">
+    <button class="btn ghost" data-close>Anulo</button>
+    <button class="btn blue" id="tickerAddRaw" disabled>Shto</button>
+  </div>
+</div></div>
+
+<!-- Dialogu: Cilësimet / token -->
+<div class="overlay" id="dlgSettings"><div class="sheet">
+  <h2>⚙️ Lidhja me GitHub</h2>
+  <p class="muted">Duhet vetëm një herë. I lejon aplikacionit të shtojë/heqë emra e ticker-a dhe ta rifreskojë lajmet menjëherë.
+    Token-i ruhet vetëm në këtë iPhone.</p>
+  <ol class="help">
+    <li>Hap <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">github.com/settings/personal-access-tokens/new</a></li>
+    <li><b>Token name:</b> lajme-iphone · <b>Expiration:</b> 1 vit (ose “No expiration”)</li>
+    <li><b>Repository access:</b> Only select repositories → <b>lajme-analiste</b></li>
+    <li><b>Permissions → Repository:</b> <b>Contents</b> = Read and write, <b>Actions</b> = Read and write</li>
+    <li><b>Generate token</b>, kopjoje dhe ngjite këtu poshtë.</li>
+  </ol>
+  <input type="password" id="tokenInput" placeholder="github_pat_..." autocomplete="off">
+  <div id="tokenMsg" class="muted" style="margin-top:6px"></div>
+  <div class="row" style="justify-content:flex-end;margin-top:10px">
+    <button class="btn ghost" id="tokenClear">Fshi</button>
+    <button class="btn ghost" data-close>Mbyll</button>
+    <button class="btn blue" id="tokenSave">Ruaj &amp; Provo</button>
+  </div>
+</div></div>
+
+<script>
+"use strict";
+const REPO = "ready4n/lajme-analiste";
+const WORKFLOW = "news.yml";
+const API = "https://api.github.com/repos/" + REPO;
+const LS = {
+  get(k, d) { try { const v = localStorage.getItem(k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} },
+  del(k) { try { localStorage.removeItem(k); } catch (e) {} },
+};
+
+const $ = (id) => document.getElementById(id);
+let data = null;                          // news.json
+let pending = LS.get("pendingCfg", null); // ndryshime të dërguara, që s'kanë dalë ende në server
+let days = LS.get("days", 30);
+let filter = LS.get("filter", "ALL");
+let followOpen = LS.get("followOpen", true);
+let pollTimer = null;
+
+// ---------------- Konfigurimi aktual (emrat + ticker-at) ----------------
+function cfg() {
+  if (pending) return pending.cfg;
+  if (data) return { names: data.names || [], tickers: data.tickers || [] };
+  return { names: [], tickers: [] };
+}
+
+// ---------------- Ngarkimi i lajmeve ----------------
+async function loadNews() {
+  try {
+    const r = await fetch("news.json?t=" + Date.now(), { cache: "no-store" });
+    if (!r.ok) throw new Error("HTTP " + r.status);
+    data = await r.json();
+    LS.set("lastNews", data);
+    // nëse serveri i ka marrë ndryshimet tona, s'kemi më "pending"
+    if (pending && data.updated > pending.at) { pending = null; LS.del("pendingCfg"); }
+  } catch (e) {
+    data = data || LS.get("lastNews", null);
+    setStatus("⚠️ S'u lidh dot me serverin — po shfaqen lajmet e fundit të ruajtura.");
+  }
+  render();
+}
+
+function setStatus(t) { $("status").textContent = t; }
+
+function fmtDate(ms) {
+  const d = new Date(ms), p = (n) => String(n).padStart(2, "0");
+  return `${p(d.getDate())}/${p(d.getMonth() + 1)}/${d.getFullYear()} ${p(d.getHours())}:${p(d.getMinutes())}`;
+}
+function esc(s) { return String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); }
+
+function render() {
+  const c = cfg();
+  $("days").value = days;
+
+  // Lista "Duke ndjekur"
+  $("followTitle").textContent = `Duke ndjekur (${c.names.length} emra, ${c.tickers.length} ticker)`;
+  $("followArrow").textContent = followOpen ? "▲" : "▼";
+  const chips = $("chips");
+  chips.style.display = followOpen ? "flex" : "none";
+  chips.innerHTML = "";
+  c.names.forEach((n) => chips.appendChild(chip("👤 " + n, () => removeName(n))));
+  c.tickers.forEach((t) => chips.appendChild(chip("📈 " + t.symbol, () => removeTicker(t.symbol))));
+  if (!c.names.length && !c.tickers.length) chips.innerHTML = '<span class="muted">Lista është bosh — shto një emër ose ticker.</span>';
+
+  // Lajmet: vetëm X ditët e fundit dhe vetëm për ata që ndiqen aktualisht
+  const cutoff = Date.now() - days * 86400000;
+  const names = new Set(c.names), tick = new Set(c.tickers.map((t) => t.symbol));
+  const all = (data ? data.items : []).filter((it) =>
+    it.t >= cutoff && (it.kind === "name" ? names.has(it.label) : tick.has(it.label)));
+  const nN = all.filter((i) => i.kind === "name").length, nT = all.length - nN;
+  const shown = all.filter((i) => filter === "ALL" || (filter === "NAMES" ? i.kind === "name" : i.kind === "ticker"));
+
+  const f = $("filters");
+  f.innerHTML = "";
+  [["ALL", `Të gjitha (${all.length})`], ["NAMES", `👤 Analistët (${nN})`], ["TICKERS", `📈 Ticker (${nT})`]]
+    .forEach(([k, label]) => {
+      const b = document.createElement("button");
+      b.textContent = label; if (filter === k) b.className = "on";
+      b.onclick = () => { filter = k; LS.set("filter", k); render(); };
+      f.appendChild(b);
+    });
+
+  $("list").innerHTML = shown.map((it) => `
+    <a class="news" href="${esc(it.link)}" target="_blank" rel="noopener">
+      <div class="top"><span class="tag ${it.kind}">${it.kind === "ticker" ? "📈 " : "👤 "}${esc(it.label)}</span>
+        <span class="grow"></span><span>${fmtDate(it.t)}</span></div>
+      <div class="title">${esc(it.title)}</div>
+      ${it.source ? `<div class="src">${esc(it.source)}</div>` : ""}
+    </a>`).join("");
+
+  if (!pollTimer && data) {
+    const upd = data.updated ? " • përditësuar " + fmtDate(data.updated).slice(11) : "";
+    const errs = data.errors && data.errors.length ? ` • ${data.errors.length} kërkime dështuan` : "";
+    setStatus((all.length ? `✅ ${all.length} lajme` : "⚠️ Nuk u gjetën lajme") + ` (kërkimi: ${days} ditët e fundit)${upd}${errs}`);
+  }
+  if (pending && !pollTimer) setStatus("⏳ Ndryshimet po përpunohen në server (~1–2 min)...");
+}
+
+function chip(text, onRemove) {
+  const b = document.createElement("button");
+  b.className = "chip";
+  b.innerHTML = esc(text) + "<b>✕</b>";
+  b.onclick = () => { if (confirm("Hiq nga lista?\n\n" + text)) onRemove(); };
+  return b;
+}
+
+// ---------------- GitHub: ruajtja e listës dhe rifreskimi ----------------
+const token = () => LS.get("token", "");
+
+async function gh(path, opts = {}) {
+  const r = await fetch(API + path, {
+    ...opts,
+    headers: { Authorization: "Bearer " + token(), Accept: "application/vnd.github+json",
+               "X-GitHub-Api-Version": "2022-11-28", ...(opts.headers || {}) },
+  });
+  if (!r.ok && r.status !== 204) {
+    let msg = "HTTP " + r.status;
+    try { msg += " – " + (await r.json()).message; } catch (e) {}
+    throw new Error(msg);
+  }
+  return r.status === 204 ? null : r.json();
+}
+
+function b64encode(str) { return btoa(unescape(encodeURIComponent(str))); }
+function b64decode(b64) { return decodeURIComponent(escape(atob(b64.replace(/\n/g, "")))); }
+
+function needToken() {
+  if (token()) return false;
+  alert("Për të ndryshuar listën duhet lidhja me GitHub (një herë). Po hap cilësimet.");
+  openDlg("dlgSettings");
+  return true;
+}
+
+/** Lexon config.json nga GitHub, aplikon ndryshimin dhe e ruan (commit). Push-i nis vetë përditësimin. */
+async function changeConfig(mutate, what) {
+  if (needToken()) return;
+  setStatus("⏳ Duke ruajtur: " + what + "...");
+  try {
+    const file = await gh("/contents/config.json?ref=main");
+    const current = JSON.parse(b64decode(file.content));
+    current.names = current.names || []; current.tickers = current.tickers || [];
+    mutate(current);
+    await gh("/contents/config.json", {
+      method: "PUT",
+      body: JSON.stringify({ message: "Lajme iPhone: " + what, content: b64encode(JSON.stringify(current, null, 2) + "\n"),
+                             sha: file.sha, branch: "main" }),
+    });
+    pending = { cfg: { names: current.names, tickers: current.tickers }, at: Date.now() };
+    LS.set("pendingCfg", pending);
+    render();
+    startPolling();
+  } catch (e) {
+    setStatus("❌ S'u ruajt: " + e.message);
+    alert("S'u ruajt ndryshimi.\n\n" + e.message + "\n\nKontrollo token-in te ⚙️.");
+  }
+}
+
+function addName(n) {
+  n = n.trim(); if (!n) return;
+  if (cfg().names.some((x) => x.toLowerCase() === n.toLowerCase())) return;
+  changeConfig((c) => { if (!c.names.includes(n)) c.names.push(n); }, "shto " + n);
+}
+function removeName(n) { changeConfig((c) => { c.names = c.names.filter((x) => x !== n); }, "hiq " + n); }
+function addTicker(sym, company) {
+  sym = sym.trim().toUpperCase(); if (!sym) return;
+  if (cfg().tickers.some((t) => t.symbol === sym)) return;
+  changeConfig((c) => { if (!c.tickers.some((t) => t.symbol === sym)) c.tickers.push({ symbol: sym, company: company || "" }); }, "shto ticker " + sym);
+}
+function removeTicker(sym) { changeConfig((c) => { c.tickers = c.tickers.filter((t) => t.symbol !== sym); }, "hiq ticker " + sym); }
+
+async function refreshNow() {
+  if (!token()) { setStatus("Duke rilexuar..."); await loadNews(); return; }
+  try {
+    setStatus("⏳ Duke nisur kërkimin e ri në server...");
+    await gh(`/actions/workflows/${WORKFLOW}/dispatches`, { method: "POST", body: JSON.stringify({ ref: "main" }) });
+    startPolling();
+  } catch (e) {
+    setStatus("❌ Rifreskimi dështoi: " + e.message);
+    await loadNews();
+  }
+}
+
+/** Pret derisa serveri të nxjerrë news.json të ri (zakonisht 40–90 sekonda). */
+function startPolling() {
+  const before = data ? data.updated : 0;
+  const started = Date.now();
+  clearInterval(pollTimer);
+  const tick = async () => {
+    const secs = Math.round((Date.now() - started) / 1000);
+    setStatus(`⏳ Serveri po mbledh lajmet... (${secs}s)`);
+    try {
+      const r = await fetch("news.json?t=" + Date.now(), { cache: "no-store" });
+      const d = await r.json();
+      if (d.updated > before && (!pending || d.updated > pending.at)) {
+        clearInterval(pollTimer); pollTimer = null;
+        data = d; LS.set("lastNews", d);
+        pending = null; LS.del("pendingCfg");
+        render(); return;
+      }
+    } catch (e) {}
+    if (Date.now() - started > 6 * 60000) {
+      clearInterval(pollTimer); pollTimer = null;
+      setStatus("⚠️ Serveri po vonohet. Provo 🔄 pas pak.");
+    }
+  };
+  pollTimer = setInterval(tick, 8000);
+  tick();
+}
+
+// ---------------- Sugjerimet e ticker-ave (NASDAQ / NYSE / AMEX) ----------------
+let TICKERS = null;
+async function loadTickers() {
+  if (TICKERS) return TICKERS;
+  const txt = await (await fetch("tickers.tsv")).text();
+  TICKERS = txt.split("\n").filter(Boolean).map((l) => { const p = l.split("\t"); return { s: p[0], n: p[1], e: p[2] }; });
+  return TICKERS;
+}
+function suggest(q, limit = 15) {
+  q = q.trim(); if (!q || !TICKERS) return [];
+  const qu = q.toUpperCase(), ql = q.toLowerCase();
+  const b = [[], [], [], []];
+  for (const t of TICKERS) {
+    const n = t.n.toLowerCase();
+    let r = -1;
+    if (t.s === qu) r = 0;
+    else if (t.s.startsWith(qu)) r = 1;
+    else if (n.startsWith(ql) || n.includes(" " + ql)) r = 2;
+    else if (ql.length >= 3 && n.includes(ql)) r = 3;
+    if (r >= 0 && b[r].length < limit) b[r].push(t);
+  }
+  return b.flat().slice(0, limit);
+}
+function renderSugg() {
+  const q = $("tickerInput").value;
+  const typed = q.trim().toUpperCase();
+  const valid = /^[A-Z][A-Z0-9.\-]{0,9}$/.test(typed);
+  const list = suggest(q);
+  $("sugg").innerHTML = list.map((t) =>
+    `<li data-s="${esc(t.s)}"><span class="sym">${esc(t.s)}</span><span class="grow"><div class="nm">${esc(t.n)}</div><div class="ex">${esc(t.e)}</div></span></li>`).join("");
+  $("sugg").querySelectorAll("li").forEach((li) => li.onclick = () => {
+    const t = TICKERS.find((x) => x.s === li.dataset.s);
+    closeDlg("dlgTicker"); addTicker(t.s, t.n);
+  });
+  $("tickerInfo").textContent = !TICKERS ? "Duke ngarkuar listën e ticker-ave..." :
+    (typed && !list.length ? "Asnjë sugjerim. Mund ta shtosh simbolin siç e shkrove (p.sh. ETF)." : "");
+  const btn = $("tickerAddRaw");
+  btn.disabled = !valid;
+  btn.textContent = valid ? `Shto "${typed}"` : "Shto";
+}
+
+// ---------------- Dialogët ----------------
+function openDlg(id) { $(id).classList.add("show"); }
+function closeDlg(id) { $(id).classList.remove("show"); }
+document.querySelectorAll(".overlay").forEach((o) => {
+  o.addEventListener("click", (e) => { if (e.target === o || e.target.hasAttribute("data-close")) closeDlg(o.id); });
+});
+
+$("btnAddName").onclick = () => { $("nameInput").value = ""; openDlg("dlgName"); setTimeout(() => $("nameInput").focus(), 50); };
+$("nameAdd").onclick = () => { const v = $("nameInput").value; closeDlg("dlgName"); addName(v); };
+$("nameInput").onkeydown = (e) => { if (e.key === "Enter") $("nameAdd").click(); };
+
+$("btnAddTicker").onclick = async () => {
+  $("tickerInput").value = ""; renderSugg(); openDlg("dlgTicker");
+  setTimeout(() => $("tickerInput").focus(), 50);
+  try { await loadTickers(); renderSugg(); } catch (e) { $("tickerInfo").textContent = "S'u ngarkua lista e ticker-ave."; }
+};
+$("tickerInput").oninput = renderSugg;
+$("tickerAddRaw").onclick = () => {
+  const typed = $("tickerInput").value.trim().toUpperCase();
+  const t = TICKERS && TICKERS.find((x) => x.s === typed);
+  closeDlg("dlgTicker"); addTicker(typed, t ? t.n : "");
+};
+
+$("btnDays").onclick = () => {
+  const v = parseInt($("days").value, 10);
+  if (!(v >= 1 && v <= 365)) { alert("Shkruaj një numër ditësh nga 1 deri në 365 (p.sh. 7, 30, 90)."); $("days").value = days; return; }
+  days = v; LS.set("days", v); render();
+};
+$("followHead").onclick = () => { followOpen = !followOpen; LS.set("followOpen", followOpen); render(); };
+$("btnRefresh").onclick = refreshNow;
+
+$("btnSettings").onclick = () => {
+  $("tokenInput").value = token();
+  $("tokenMsg").textContent = token() ? "Token-i është i ruajtur." : "Pa token: lajmet lexohen, por lista s'mund të ndryshohet nga iPhone.";
+  openDlg("dlgSettings");
+};
+$("tokenSave").onclick = async () => {
+  const v = $("tokenInput").value.trim();
+  if (!v) return;
+  LS.set("token", v);
+  $("tokenMsg").textContent = "Duke provuar...";
+  try {
+    const r = await gh("");
+    if (r.permissions && r.permissions.push) { $("tokenMsg").innerHTML = '<span class="ok">✅ Lidhja funksionon.</span>'; }
+    else { $("tokenMsg").innerHTML = '<span class="err">Token-i s’ka leje shkrimi (Contents: Read and write).</span>'; }
+  } catch (e) {
+    $("tokenMsg").innerHTML = '<span class="err">❌ ' + esc(e.message) + "</span>";
+  }
+};
+$("tokenClear").onclick = () => { LS.del("token"); $("tokenInput").value = ""; $("tokenMsg").textContent = "Token-i u fshi."; };
+
+// Kur kthehesh te aplikacioni, rilexo lajmet.
+document.addEventListener("visibilitychange", () => { if (!document.hidden && !pollTimer) loadNews(); });
+
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
+data = LS.get("lastNews", null);
+render();
+loadNews();
+if (pending) startPolling();
+</script>
+</body>
+</html>
