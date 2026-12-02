@@ -222,113 +222,6 @@ def add_images(items, cache_path):
           f"gjithsej {with_img}/{len(items)} lajme me foto")
 
 
-
-# ---------------------------------------------------------------------------
-# Ticker-at e përmendur në tituj (njësoj si TickerDetect.kt në Android)
-# ---------------------------------------------------------------------------
-STOP_SYMBOLS = set(['A', 'I', 'AI', 'CEO', 'CFO', 'COO', 'CTO', 'US', 'USA', 'UK', 'EU', 'IPO', 'ETF', 'ETFS', 'EPS', 'GDP', 'FED', 'SEC', 'FDA', 'FTC', 'DOJ', 'IT', 'ON', 'ALL', 'CAN', 'ARE', 'NOW', 'BIG', 'AN', 'OR', 'BE', 'GO', 'SO', 'UP', 'AT', 'BY', 'TV', 'PC', 'EV', 'EVS', 'API', 'CPU', 'GPU', 'GPUS', 'HBM', 'DRAM', 'NAND', 'Q1', 'Q2', 'Q3', 'Q4', 'YOY', 'ATH', 'PT', 'OK', 'NEW', 'ONE', 'TOP', 'BUY', 'SELL', 'HOLD', 'LOW', 'HIGH', 'NYSE', 'DOW', 'SPX', 'CNBC', 'WSJ', 'FT', 'AP', 'AM', 'PM', 'ET', 'PE', 'VC', 'IRA', 'LLC', 'INC', 'CORP', 'OUT', 'FOR', 'HAS', 'NOT', 'ITS', 'WAS', 'AND', 'THE', 'KEY', 'RUN', 'SEE', 'ANY', 'DAY', 'WAY', 'MAN', 'ARM64', 'OPEN', 'REAL', 'BEST', 'GOOD', 'WELL', 'FAST', 'PLAY', 'LIFE', 'TECH', 'CASH', 'GAIN', 'LOVE', 'MOVE', 'NICE', 'PLUS', 'SAFE', 'TRUE', 'VERY', 'WISH', 'YOU', 'HE', 'WE', 'ME', 'MY', 'NO', 'IN', 'IS', 'OF', 'TO', 'DO', 'IF', 'AS', 'OI', 'RSI', 'MACD', 'EMA', 'SMA', 'VWAP', 'ATR', 'OTC', 'ADR', 'AUM', 'NAV', 'CPI', 'PPI', 'PMI', 'FOMC', 'ECB', 'BOJ', 'IMF', 'OPEC', 'WTI', 'LNG', 'USD', 'EUR', 'JPY', 'CNY', 'BTC', 'ETH', 'IoT', 'LLM', 'AGI', 'SAAS'])
-STOP_NAMES = set(['target', 'visa', 'gap', 'block', 'match', 'snap', 'shell', 'booking', 'progressive', 'public', 'equity', 'energy', 'realty', 'first', 'general', 'american', 'united', 'national', 'global', 'capital', 'southern', 'federal', 'pioneer', 'carrier', 'alliance', 'chart', 'edge', 'core', 'trade', 'bank', 'sun', 'coin', 'box', 'dollar', 'general mills', 'progress', 'vertex', 'nextera', 'american express', 'sea', 'arm', 'on', 'unity', 'ally', 'best buy', 'boston', 'pacific', 'atlantic', 'western', 'eastern', 'northern', 'liberty', 'magnolia', 'summit', 'frontier', 'constellation', 'insight', 'elevance', 'welltower', 'american tower', 'williams', 'duke', 'dominion', 'entergy', 'xylem', 'fortive', 'veralto', 'amentum', 'corning', 'aptiv', 'hubbell', 'masco', 'graco', 'nucor', 'steel', 'ball', 'crown', 'loews', 'markel', 'aon', 'cme', 'ice', 'dover', 'parker', 'lennar', 'pulte', 'toll', 'church', 'copart', 'cintas', 'paychex', 'gartner', 'verisk', 'jpmorgan', 'jpmorgan chase', 'jp morgan', 'goldman sachs', 'morgan stanley', 'wells fargo', 'citigroup', 'bank of america', 'barclays', 'ubs group', 'jefferies financial', 'raymond james financial', 'piper sandler', 'stifel financial', 'bank of montreal', 'royal bank of canada', 'hsbc', 'deutsche bank', 'mizuho financial', 'nasdaq', 'nyse', 'cboe global markets', 'cboe', 's&p global', 'intercontinental exchange', 'dow', 'evercore', 'truist financial', 'keycorp', 'toronto dominion bank', 'the toronto-dominion bank'])
-BROKER_SYMBOLS = set(['JPM', 'GS', 'MS', 'WFC', 'C', 'BAC', 'BCS', 'UBS', 'JEF', 'RJF', 'PIPR', 'SF', 'BMO', 'RY', 'TD', 'HSBC', 'DB', 'MFG', 'EVR', 'TFC', 'KEY', 'CM', 'BNS', 'NMR', 'LAZ', 'HLI', 'COWN'])
-ALIASES = dict([('google', 'GOOGL'), ('alphabet', 'GOOGL'), ('facebook', 'META'), ('meta', 'META'), ('tsmc', 'TSM'), ('super micro', 'SMCI'), ('supermicro', 'SMCI'), ('berkshire', 'BRK.B'), ('berkshire hathaway', 'BRK.B'), ('amazon', 'AMZN'), ('coca-cola', 'KO'), ('exxon', 'XOM'), ('walmart', 'WMT'), ('netflix', 'NFLX'), ('salesforce', 'CRM'), ('broadcom', 'AVGO'), ('qualcomm', 'QCOM'), ('micron', 'MU'), ('intel', 'INTC'), ('nvidia', 'NVDA'), ('tesla', 'TSLA'), ('apple', 'AAPL'), ('microsoft', 'MSFT'), ('oracle', 'ORCL'), ('palantir', 'PLTR'), ('marvell', 'MRVL'), ('coreweave', 'CRWV'), ('applied materials', 'AMAT'), ('lam research', 'LRCX'), ('asml', 'ASML'), ('texas instruments', 'TXN'), ('analog devices', 'ADI'), ('western digital', 'WDC'), ('seagate', 'STX'), ('sandisk', 'SNDK'), ('dell', 'DELL'), ('ibm', 'IBM'), ('cisco', 'CSCO'), ('arista', 'ANET'), ('adobe', 'ADBE'), ('uber', 'UBER'), ('disney', 'DIS'), ('boeing', 'BA'), ('nike', 'NKE'), ('starbucks', 'SBUX'), ("mcdonald's", 'MCD'), ('pfizer', 'PFE'), ('eli lilly', 'LLY'), ('lilly', 'LLY'), ('novo nordisk', 'NVO'), ('unitedhealth', 'UNH'), ('costco', 'COST'), ('shopify', 'SHOP'), ('snowflake', 'SNOW'), ('crowdstrike', 'CRWD'), ('palo alto networks', 'PANW'), ('synopsys', 'SNPS'), ('cadence', 'CDNS'), ('on semiconductor', 'ON'), ('onsemi', 'ON'), ('arm holdings', 'ARM'), ('skyworks', 'SWKS'), ('qorvo', 'QRVO'), ('lattice', 'LSCC'), ('wolfspeed', 'WOLF'), ('coherent', 'COHR'), ('lumentum', 'LITE'), ('astera labs', 'ALAB'), ('credo', 'CRDO'), ('monolithic power', 'MPWR'), ('microchip', 'MCHP'), ('nxp', 'NXPI'), ('globalfoundries', 'GFS'), ('amkor', 'AMKR'), ('teradyne', 'TER'), ('kla', 'KLAC'), ('entegris', 'ENTG'), ('rambus', 'RMBS'), ('silicon labs', 'SLAB'), ('ambarella', 'AMBA')])
-_DET = {}
-
-
-def _build_detector(tsv_path):
-    rows = []
-    with open(tsv_path, encoding="utf-8") as f:
-        for line in f:
-            p = line.rstrip("\n").split("\t")
-            if len(p) >= 3 and p[0]:
-                rows.append((p[0], p[1]))
-    syms = {s for s, _ in rows}
-    top = {s for s, _ in rows[:1500]}
-    names = {}
-    for s, n in rows[:800]:
-        c = clean_company_name(n)
-        if c.endswith(".com"):
-            c = c[:-4]
-        c = c.strip().lower()
-        if len(c) < 4 or c in STOP_NAMES or c == s.lower():
-            continue
-        names.setdefault(c, s)
-    for k, v in ALIASES.items():
-        if v in syms:
-            names[k] = v
-    _DET.update(syms=syms, top=top, names=names)
-
-
-_RE_EXPL = [re.compile(r"\(([A-Z]{1,5}(?:\.[A-Z])?)\)"), re.compile(r"\$([A-Z]{1,5}(?:\.[A-Z])?)\b"),
-            re.compile(r"(?:NASDAQ|NYSE|AMEX|NYSEARCA|NYSEAMERICAN|Nasdaq|Nyse)\s*:\s*([A-Z]{1,5}(?:\.[A-Z])?)")]
-_RE_UP = re.compile(r"\b[A-Z]{2,5}\b")
-_RE_WORD = re.compile(r"[A-Za-z][A-Za-z.'&-]*")
-
-
-def detect_tickers(title):
-    if not _DET:
-        return []
-    syms, top, names = _DET["syms"], _DET["top"], _DET["names"]
-    found = {}
-
-    def add(pos, s):
-        if s not in found.values() and pos not in found:
-            found[pos] = s
-
-    for rx in _RE_EXPL:
-        for m in rx.finditer(title):
-            if m.group(1) in syms:
-                add(m.start(), m.group(1))
-    letters = sum(ch.isalpha() for ch in title)
-    upper = sum(ch.isupper() for ch in title)
-    if not (letters and upper * 100 // letters > 60):
-        for m in _RE_UP.finditer(title):
-            s = m.group(0)
-            if s in top and s not in STOP_SYMBOLS and s not in BROKER_SYMBOLS:
-                add(m.start(), s)
-    words = list(_RE_WORD.finditer(title))
-    i = 0
-    while i < len(words):
-        matched = 0
-        for n in (3, 2, 1):
-            if i + n > len(words):
-                continue
-            phrase = " ".join(w.group(0).rstrip(".'").lower() for w in words[i:i + n])
-            if phrase.endswith("'s"):
-                phrase = phrase[:-2]
-            sym = names.get(phrase)
-            if not sym or sym in BROKER_SYMBOLS or not words[i].group(0)[0].isupper():
-                continue
-            add(words[i].start(), sym)
-            matched = n
-            break
-        i += matched or 1
-    return [found[k] for k in sorted(found)][:4]
-
-
-def yahoo_quotes(symbols):
-    """Çmimi i fundit + ndryshimi i ditës (%) nga Yahoo Finance."""
-    out = {}
-
-    def one(s):
-        try:
-            req = urllib.request.Request(
-                "https://query1.finance.yahoo.com/v8/finance/chart/%s?range=1d&interval=1d" % s.replace(".", "-"),
-                headers={"User-Agent": UA_BROWSER})
-            with urllib.request.urlopen(req, timeout=15) as r:
-                meta = json.load(r)["chart"]["result"][0]["meta"]
-            price = float(meta["regularMarketPrice"])
-            prev = meta.get("chartPreviousClose") or meta.get("previousClose")
-            pct = (price - prev) / prev * 100 if prev else 0.0
-            return s, {"p": round(price, 2), "c": round(pct, 2)}
-        except Exception:
-            return s, None
-
-    with ThreadPoolExecutor(max_workers=6) as ex:
-        for s, q in ex.map(one, sorted(symbols)):
-            if q:
-                out[s] = q
-    return out
-
-
 def main():
     cfg_path, out_path = sys.argv[1], sys.argv[2]
     with open(cfg_path, encoding="utf-8") as f:
@@ -359,26 +252,11 @@ def main():
     items.sort(key=lambda x: x["t"], reverse=True)
     if os.environ.get("NO_IMAGES") != "1":
         add_images(items, sys.argv[3] if len(sys.argv) > 3 else None)
-    # ticker-at në tituj + çmimet nga Yahoo
-    quotes = {}
-    try:
-        _build_detector(os.path.join(os.path.dirname(os.path.abspath(cfg_path)), "site", "tickers.tsv"))
-        all_syms = set()
-        for it in items:
-            tk = detect_tickers(it["title"])
-            if tk:
-                it["tk"] = tk
-                all_syms.update(tk)
-        quotes = yahoo_quotes(all_syms)
-        print(f"Ticker në tituj: {len(all_syms)} simbole, {len(quotes)} çmime nga Yahoo")
-    except Exception as e:
-        print("  [Ticker/Yahoo] gabim:", e)
     result = {
         "updated": int(time.time() * 1000),
         "names": cfg.get("names", []),
         "tickers": cfg.get("tickers", []),
         "errors": errors,
-        "quotes": quotes,
         "items": items,
     }
     with open(out_path, "w", encoding="utf-8") as f:

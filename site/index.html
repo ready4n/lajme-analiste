@@ -59,34 +59,6 @@
   .thumb.logo { object-fit: contain; padding: 18px; background: var(--bg); }
   .filters { display: flex; gap: 6px; overflow-x: auto; margin: 4px 0 8px; scrollbar-width: none; }
   .filters::-webkit-scrollbar { display: none; }
-  .btn.full { width: 100%; display: block; margin-bottom: 8px; white-space: nowrap; }
-  .page { position: fixed; inset: 0; z-index: 15; background: var(--bg); overflow-y: auto; display: none;
-          -webkit-overflow-scrolling: touch; }
-  .page.show { display: block; }
-  .card h3 { margin: 0 0 8px; font-size: 16px; }
-  .tr { flex: none; border: 1px solid var(--line); border-radius: 8px; padding: 2px 7px; font-size: 12px;
-        color: var(--text); text-decoration: none; background: var(--bg); }
-  .filters button { flex: none; border: 1px solid var(--line); background: var(--card); color: var(--text);
-                    border-radius: 16px; padding: 7px 12px; font-size: 14px; }
-  .filters button.on { background: var(--blue); color: #fff; border-color: var(--blue); }
-  .status { color: var(--muted); font-size: 13px; margin: 4px 2px 10px; }
-  .news { display: block; color: inherit; background: var(--card); cursor: pointer;
-          padding: 10px 12px; border-top: 1px solid var(--line); }
-  .grp { border-radius: 14px; overflow: hidden; margin-bottom: 12px; background: var(--card); }
-  .gh { display: flex; align-items: center; gap: 8px; padding: 9px 12px; font-weight: 700; font-size: 14px;
-        background: var(--line); color: var(--muted); }
-  .gh .nm { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .gh.new { color: #c62828; animation: pulse 1.4s ease-in-out infinite; cursor: pointer; }
-  @keyframes pulse { 0%,100% { background: #ffebee; } 50% { background: #ffafaf; } }
-  .badge { background: #e53935; color: #fff; border-radius: 10px; padding: 1px 7px; font-size: 11px; font-weight: 600; }
-  .more { display: block; width: 100%; text-align: left; border: 0; border-top: 1px solid var(--line);
-          background: var(--card); color: var(--blue); font-size: 13px; padding: 9px 12px; }
-  .dot { width: 8px; height: 8px; border-radius: 4px; flex: none; margin-top: 7px; }
-  .dot.on { background: #e53935; }
-  .news.unread .title { font-weight: 700; }
-  .tks { display: flex; flex-wrap: wrap; gap: 4px; margin: 2px 0 4px; }
-  .tk { font-size: 11px; font-weight: 600; border-radius: 6px; padding: 2px 6px; background: var(--line); color: var(--text); }
-  .tk.up { background: #e8f5e9; color: #1b5e20; } .tk.dn { background: #ffebee; color: #b71c1c; }
   /* video */
   .vbtn { width: auto !important; padding: 0 10px; font-size: 13px !important; }
   .vbtn.on { background: #e53935 !important; }
@@ -104,6 +76,21 @@
   #vnote a { color: #90caf9; }
   #video.big { position: fixed; inset: 0; z-index: 30; display: flex; flex-direction: column; }
   #video.big #vbox { flex: 1; aspect-ratio: auto; }
+  #video .vol { display: flex; align-items: center; gap: 6px; padding: 2px 8px 6px; }
+  #video .vol input { flex: 1; accent-color: #64b5f6; }
+  .btn.full { width: 100%; display: block; margin-bottom: 8px; white-space: nowrap; }
+  .page { position: fixed; inset: 0; z-index: 15; background: var(--bg); overflow-y: auto; display: none;
+          -webkit-overflow-scrolling: touch; }
+  .page.show { display: block; }
+  .card h3 { margin: 0 0 8px; font-size: 16px; }
+  .tr { flex: none; border: 1px solid var(--line); border-radius: 8px; padding: 2px 7px; font-size: 12px;
+        color: var(--text); text-decoration: none; background: var(--bg); }
+  .filters button { flex: none; border: 1px solid var(--line); background: var(--card); color: var(--text);
+                    border-radius: 16px; padding: 7px 12px; font-size: 14px; }
+  .filters button.on { background: var(--blue); color: #fff; border-color: var(--blue); }
+  .status { color: var(--muted); font-size: 13px; margin: 4px 2px 10px; }
+  .news { display: block; color: inherit; background: var(--card); cursor: pointer;
+          border-radius: 14px; padding: 12px; margin-bottom: 8px; }
   .news:active { opacity: .6; }
   .news .top { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--muted); }
   .tag { border-radius: 6px; padding: 2px 6px; font-weight: 600; font-size: 12px; max-width: 60%;
@@ -140,11 +127,14 @@
   <div id="video">
     <div class="bar">
       <div class="srcs" id="vsrcs"></div>
-      <button class="ctl" id="vmute" title="Audio">🔇</button>
-      <button class="ctl" id="vbig" title="Ekran i madh">⛶</button>
       <button class="ctl" id="vclose" title="Mbyll">✕</button>
     </div>
     <div id="vbox"><div id="vplayer"></div></div>
+    <div class="vol">
+      <button class="ctl" id="vmute" title="Audio">🔇</button>
+      <input type="range" id="vvol" min="0" max="100" step="1">
+      <button class="ctl" id="vbig" title="Ekran i madh">⛶</button>
+    </div>
     <div id="vnote"></div>
   </div>
   <div class="filters" id="filters"></div>
@@ -153,7 +143,7 @@
 
 <main>
   <div id="list"></div>
-  <p class="muted">💡 Prek një lajm për ta hapur (shënohet si i lexuar). Prek kokën e kuqe të kutisë për t'i shënuar të gjitha si të lexuara. 🇦🇱 e hap të përkthyer në shqip (Google Translate). Lajmet përditësohen automatikisht çdo 30 minuta.</p>
+  <p class="muted">💡 Prek një lajm për ta hapur. 🇦🇱 e hap të përkthyer në shqip (Google Translate). Lajmet përditësohen automatikisht çdo 30 minuta.</p>
 </main>
 
 <!-- Faqja: Cilësimet -->
@@ -266,9 +256,7 @@ async function loadNews() {
   try {
     const r = await fetch("news.json?t=" + Date.now(), { cache: "no-store" });
     if (!r.ok) throw new Error("HTTP " + r.status);
-    const fresh = await r.json();
-    if (!data || fresh.updated !== data.updated || !LS.get("readInit", false)) trackNew(fresh);
-    data = fresh;
+    data = await r.json();
     LS.set("lastNews", data);
     // nëse serveri i ka marrë ndryshimet tona, s'kemi më "pending"
     if (pending && data.updated > pending.at) { pending = null; LS.del("pendingCfg"); }
@@ -286,49 +274,6 @@ function fmtDate(ms) {
   return `${p(d.getDate())}/${p(d.getMonth() + 1)}/${d.getFullYear()} ${p(d.getHours())}:${p(d.getMinutes())}`;
 }
 function esc(s) { return String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); }
-
-const PER_BOX = 5;
-const expanded = new Set();
-
-function newsHtml(it, quotes) {
-  const logo = favicon(it.src_url);
-  const img = !showImages ? "" : it.img
-    ? `<img class="thumb" loading="lazy" referrerpolicy="no-referrer" src="${esc(it.img)}" data-logo="${esc(logo)}" onerror="thumbFail(this)">`
-    : (logo ? `<img class="thumb logo" loading="lazy" src="${esc(logo)}" onerror="this.remove()">` : "");
-  const tr = it.url
-    ? `<a class="tr" href="https://translate.google.com/translate?sl=auto&tl=sq&u=${encodeURIComponent(it.url)}" target="_blank" rel="noopener" onclick="event.stopPropagation()">🇦🇱</a>` : "";
-  const tks = (it.tk || []).map((sy) => {
-    const q = quotes[sy];
-    if (!q) return `<span class="tk">${esc(sy)}</span>`;
-    const up = q.c >= 0;
-    return `<span class="tk ${up ? "up" : "dn"}">${esc(sy)} ${q.p.toFixed(2)} ${up ? "+" : "−"}${Math.abs(q.c).toFixed(1)}%</span>`;
-  }).join("");
-  const isNew = unread.has(it.link);
-  return `
-    <div class="news ${isNew ? "unread" : ""}" data-href="${esc(it.url || it.link)}" data-link="${esc(it.link)}">
-      <div class="body"><span class="dot ${isNew ? "on" : ""}"></span>${img}<div class="grow">
-        <div class="title">${esc(it.title)}</div>
-        ${tks ? `<div class="tks">${tks}</div>` : ""}
-        <div class="top"><span>${esc([it.source, fmtDate(it.t)].filter(Boolean).join(" · "))}</span><span class="grow"></span>${tr}</div>
-      </div></div>
-    </div>`;
-}
-
-// ---------------- Lajmet e palexuara ----------------
-let unread = new Set(LS.get("unread", []));
-function trackNew(d) {
-  const known = new Set(LS.get("known", []));
-  const prevLabels = new Set(LS.get("labels", []));
-  const links = new Set(d.items.map((i) => i.link));
-  if (LS.get("readInit", false)) {
-    d.items.forEach((i) => { if (!known.has(i.link) && prevLabels.has(i.kind + ":" + i.label)) unread.add(i.link); });
-  }
-  unread = new Set([...unread].filter((l) => links.has(l)));
-  const labels = [...new Set(d.items.map((i) => i.kind + ":" + i.label))]
-    .concat((d.names || []).map((n) => "name:" + n), (d.tickers || []).map((t) => "ticker:" + t.symbol));
-  LS.set("known", [...links]); LS.set("labels", labels); LS.set("unread", [...unread]); LS.set("readInit", true);
-}
-function markRead(links) { links.forEach((l) => unread.delete(l)); LS.set("unread", [...unread]); }
 
 function render() {
   const c = cfg();
@@ -364,34 +309,25 @@ function render() {
       f.appendChild(b);
     });
 
-  // Kutitë: një për çdo emër/ticker, të renditura sipas lajmit më të fundit; max 5 lajme, pastaj "Shiko të tjera"
-  const groups = new Map();
-  shown.forEach((it) => {
-    const k = it.kind + ":" + it.label;
-    if (!groups.has(k)) groups.set(k, { key: k, kind: it.kind, label: it.label, items: [] });
-    groups.get(k).items.push(it);
-  });
-  const list = [...groups.values()];
-  list.forEach((g) => g.items.sort((a, b) => b.t - a.t));
-  list.sort((a, b) => b.items[0].t - a.items[0].t);
-  const quotes = (data && data.quotes) || {};
-
-  let html = (!c.names.length && !c.tickers.length)
+  $("list").innerHTML = (!c.names.length && !c.tickers.length)
     ? '<p class="muted">Lista është bosh — shto një emër ose ticker te ⚙️ Cilësimet.</p>' : "";
-  list.forEach((g, gi) => {
-    const nNew = g.items.filter((it) => unread.has(it.link)).length;
-    const open = expanded.has(g.key);
-    const items = open ? g.items : g.items.slice(0, PER_BOX);
-    html += `<div class="grp"><div class="gh ${nNew ? "new" : ""}" data-group="${esc(g.key)}">
-      <span class="nm">${gi + 1} · ${g.kind === "ticker" ? "📈 " : "👤 "}${esc(g.label)}</span>
-      ${nNew ? `<span class="badge">${nNew} ${nNew === 1 ? "e re" : "të reja"}</span>` : `<span style="font-weight:400;font-size:12px">${g.items.length} lajme</span>`}</div>`;
-    html += items.map((it) => newsHtml(it, quotes)).join("");
-    if (g.items.length > PER_BOX) {
-      html += `<button class="more" data-more="${esc(g.key)}">${open ? "▲ Shfaq vetëm 5" : `▼ Shiko edhe ${g.items.length - PER_BOX} të tjera`}</button>`;
-    }
-    html += "</div>";
-  });
-  $("list").innerHTML = html;
+  $("list").innerHTML += shown.map((it) => {
+    const logo = favicon(it.src_url);
+    const img = !showImages ? "" : it.img
+      ? `<img class="thumb" loading="lazy" referrerpolicy="no-referrer" src="${esc(it.img)}" data-logo="${esc(logo)}" onerror="thumbFail(this)">`
+      : (logo ? `<img class="thumb logo" loading="lazy" src="${esc(logo)}" onerror="this.remove()">` : "");
+    const tr = it.url
+      ? `<a class="tr" href="https://translate.google.com/translate?sl=auto&tl=sq&u=${encodeURIComponent(it.url)}" target="_blank" rel="noopener" onclick="event.stopPropagation()">🇦🇱</a>` : "";
+    return `
+    <div class="news" data-href="${esc(it.url || it.link)}">
+      <div class="top"><span class="tag ${it.kind}">${it.kind === "ticker" ? "📈 " : "👤 "}${esc(it.label)}</span>
+        <span class="grow"></span><span>${fmtDate(it.t)}</span>${tr}</div>
+      <div class="body">${img}<div class="grow">
+        <div class="title">${esc(it.title)}</div>
+        ${it.source ? `<div class="src">${esc(it.source)}</div>` : ""}
+      </div></div>
+    </div>`;
+  }).join("");
 
   if (!pollTimer && data) {
     const upd = data.updated ? " • përditësuar " + fmtDate(data.updated).slice(11) : "";
@@ -513,7 +449,7 @@ function startPolling() {
       const d = await r.json();
       if (d.updated > before && (!pending || d.updated > pending.at)) {
         clearInterval(pollTimer); pollTimer = null;
-        trackNew(d); data = d; LS.set("lastNews", d);
+        data = d; LS.set("lastNews", d);
         pending = null; LS.del("pendingCfg");
         render(); return;
       }
@@ -608,20 +544,8 @@ $("btnSettings").onclick = openSettings;
 $("btnBack").onclick = () => $("settingsPage").classList.remove("show");
 // Hap lajmin (karta e plotë është e prekshme)
 $("list").addEventListener("click", (e) => {
-  const more = e.target.closest("[data-more]");
-  if (more) { const k = more.dataset.more; expanded.has(k) ? expanded.delete(k) : expanded.add(k); render(); return; }
-  const gh = e.target.closest(".gh.new");
-  if (gh) {
-    const k = gh.dataset.group;
-    markRead((data ? data.items : []).filter((i) => i.kind + ":" + i.label === k).map((i) => i.link));
-    render(); return;
-  }
   const card = e.target.closest(".news");
-  if (card && !e.target.closest("a")) {
-    markRead([card.dataset.link]);
-    window.open(card.dataset.href, "_blank", "noopener");
-    setTimeout(render, 300);
-  } else if (card) { markRead([card.dataset.link]); setTimeout(render, 300); }
+  if (card && !e.target.closest("a")) window.open(card.dataset.href, "_blank", "noopener");
 });
 $("tokenSave").onclick = async () => {
   const v = $("tokenInput").value.trim();
@@ -641,14 +565,14 @@ $("tokenClear").onclick = () => { LS.del("token"); $("tokenInput").value = ""; $
 // Kur kthehesh te aplikacioni, rilexo lajmet.
 document.addEventListener("visibilitychange", () => { if (!document.hidden && !pollTimer) loadNews(); });
 
-
 // ---------------- Video (YouTube live) ----------------
 const CHANNELS = [
-  { name: "Bloomberg TV", id: "UCIALMKvObZNtJ6AmdCLP7Lg" },
-  { name: "Schwab", id: "UCqoSrYgusd8ZddtMoWhjHYA" },
-  { name: "Yahoo Finance", id: "UCEAZeUIeJs0IjQiqTCdVSIg" },
+  { name: "Yahoo Finance", video: "KQp-e_XQnDE" },   // youtube.com/live/KQp-e_XQnDE
+  { name: "Bloomberg TV", video: "QB5BNdBFujE" },    // youtube.com/live/QB5BNdBFujE
+  { name: "Schwab", video: "Sj1NLE3MRI8" },          // youtube.com/live/Sj1NLE3MRI8
 ];
 let vOn = LS.get("vOn", false), vSrc = LS.get("vSrc", 0), vUrl = LS.get("vUrl", ""), vMuted = true;
+let vVol = LS.get("vVol", 80);
 let ytPlayer = null, ytApi = null;
 
 function loadYtApi() {
@@ -661,7 +585,7 @@ function loadYtApi() {
 }
 
 function vTarget() {
-  if (vSrc < CHANNELS.length) return { live: CHANNELS[vSrc].id };
+  if (vSrc < CHANNELS.length) return { video: CHANNELS[vSrc].video };
   if (!vUrl) return null;
   let u; try { u = new URL(vUrl.startsWith("http") ? vUrl : "https://" + vUrl); } catch (e) { return null; }
   const seg = u.pathname.split("/").filter(Boolean);
@@ -679,7 +603,8 @@ function vRenderBar() {
   $("btnVideo").classList.toggle("on", vOn);
   $("btnVideo").textContent = vOn ? "📺 ON" : "📺 Video";
   $("video").classList.toggle("show", vOn);
-  $("vmute").textContent = vMuted ? "🔇" : "🔊";
+  $("vmute").textContent = vMuted || vVol === 0 ? "🔇" : "🔊";
+  $("vvol").value = vVol;
   const b = $("vsrcs"); b.innerHTML = "";
   CHANNELS.concat([{ name: "🔗 URL" }]).forEach((c, i) => {
     const x = document.createElement("button"); x.textContent = c.name; if (i === vSrc) x.className = "on";
@@ -713,7 +638,7 @@ async function vLoad() {
   ytPlayer = new YT.Player("vplayer", {
     width: "100%", height: "100%", videoId: t.live ? "live_stream" : t.video, playerVars: vars,
     events: {
-      onReady: (e) => { e.target.playVideo(); },
+      onReady: (e) => { try { e.target.setVolume(vVol); } catch (x) {} e.target.playVideo(); },
       onError: () => { $("vnote").innerHTML = `Ky kanal s'lejon player-in brenda faqes ose s'është live tani — <a href="${esc(openLink)}" target="_blank" rel="noopener">hape në YouTube</a>.`; },
     },
   });
@@ -725,8 +650,17 @@ $("vmute").onclick = () => {
   vMuted = !vMuted; vRenderBar();
   if (ytPlayer && ytPlayer.mute) { vMuted ? ytPlayer.mute() : ytPlayer.unMute(); }
 };
+$("vvol").oninput = () => {
+  vVol = parseInt($("vvol").value, 10); LS.set("vVol", vVol);
+  if (ytPlayer && ytPlayer.setVolume) {
+    ytPlayer.setVolume(vVol);
+    if (vMuted && vVol > 0) { vMuted = false; ytPlayer.unMute(); }
+  }
+  vRenderBar();
+};
 $("vbig").onclick = () => { $("video").classList.toggle("big"); $("vbig").textContent = $("video").classList.contains("big") ? "🗗" : "⛶"; };
 vRenderBar(); vLoad();
+
 
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
 data = LS.get("lastNews", null);

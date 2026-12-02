@@ -1,5 +1,5 @@
 // Ruajtje offline: faqja dhe lista e ticker-ave nga cache; news.json gjithmonë nga rrjeti.
-const CACHE = "lajme-v4";
+const CACHE = "lajme-v5";
 const SHELL = ["./", "index.html", "manifest.webmanifest", "icon-180.png", "icon-192.png", "icon-512.png", "tickers.tsv"];
 self.addEventListener("install", (e) => { e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL))); self.skipWaiting(); });
 self.addEventListener("activate", (e) => {
