@@ -29,12 +29,25 @@ jobs:
         with:
           python-version: "3.12"
 
-      - name: Mblidh lajmet
+      # Kujtesa e imazheve: që çdo herë të kërkohen vetëm lajmet e reja
+      - uses: actions/cache/restore@v4
+        with:
+          path: images-cache.json
+          key: images-${{ github.run_id }}
+          restore-keys: images-
+
+      - name: Mblidh lajmet + imazhet
         run: |
           mkdir -p _site
           cp -r site/. _site/
           cp config.json _site/config.json
-          python scripts/fetch_news.py config.json _site/news.json
+          python scripts/fetch_news.py config.json _site/news.json images-cache.json
+
+      - uses: actions/cache/save@v4
+        if: always()
+        with:
+          path: images-cache.json
+          key: images-${{ github.run_id }}
 
       - uses: actions/configure-pages@v5
 

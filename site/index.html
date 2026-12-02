@@ -45,7 +45,15 @@
   .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
   .chip { border: 1px solid var(--line); border-radius: 16px; padding: 6px 10px; font-size: 13px;
           background: var(--bg); color: var(--text); max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .chip b { color: var(--muted); margin-left: 6px; font-weight: 400; }
+  .chip { display: inline-flex; align-items: center; gap: 2px; padding: 0 4px 0 2px; }
+  .chip.off { opacity: .5; }
+  .chip.off .lbl { text-decoration: line-through; }
+  .chip button { background: none; border: 0; color: var(--text); font-size: 13px; padding: 6px 5px; }
+  .chip .lbl { overflow: hidden; text-overflow: ellipsis; max-width: 230px; }
+  .chip .x { color: var(--muted); }
+  .news .body { display: flex; gap: 10px; align-items: flex-start; }
+  .thumb { width: 84px; height: 84px; flex: none; border-radius: 10px; object-fit: cover; background: var(--line); margin-top: 6px; }
+  .thumb.logo { object-fit: contain; padding: 18px; background: var(--bg); }
   .filters { display: flex; gap: 6px; overflow-x: auto; margin: 4px 0 8px; }
   .filters button { flex: none; border: 1px solid var(--line); background: var(--card); color: var(--text);
                     border-radius: 16px; padding: 7px 12px; font-size: 14px; }
@@ -95,6 +103,10 @@
       <span>Ditët prapa:</span>
       <input type="number" id="days" min="1" max="365" inputmode="numeric" style="width:80px">
       <button class="btn purple" id="btnDays">✔ Apliko</button>
+    </div>
+    <div class="switch" style="margin-top:10px">
+      <span>🖼 Shfaq imazhet</span>
+      <input type="checkbox" id="images" style="width:22px;height:22px">
     </div>
     <div class="muted" style="margin-top:10px">
       📖 <b>Reading Mode:</b> lajmi hapet në Safari — shtyp <b>aA → Show Reader</b> në shiritin e adresës për tekstin e pastër.
@@ -172,6 +184,10 @@ let pending = LS.get("pendingCfg", null); // ndryshime të dërguara, që s'kan�
 let days = LS.get("days", 30);
 let filter = LS.get("filter", "ALL");
 let followOpen = LS.get("followOpen", true);
+let hidden = new Set(LS.get("hidden", []));   // "n:Emri" / "t:SIMBOLI" — të fshehur, jo të fshirë
+let showImages = LS.get("images", true);
+const keyN = (n) => "n:" + n, keyT = (s) => "t:" + s;
+function toggleHidden(k) { hidden.has(k) ? hidden.delete(k) : hidden.add(k); LS.set("hidden", [...hidden]); render(); }
 let pollTimer = null;
 
 // ---------------- Konfigurimi aktual (emrat + ticker-at) ----------------
@@ -210,18 +226,22 @@ function render() {
   $("days").value = days;
 
   // Lista "Duke ndjekur"
-  $("followTitle").textContent = `Duke ndjekur (${c.names.length} emra, ${c.tickers.length} ticker)`;
+  const nHidden = c.names.filter((n) => hidden.has(keyN(n))).length + c.tickers.filter((t) => hidden.has(keyT(t.symbol))).length;
+  $("followTitle").textContent = `Duke ndjekur (${c.names.length} emra, ${c.tickers.length} ticker` +
+    (nHidden ? ` · ${nHidden} ${nHidden === 1 ? "i fshehur" : "të fshehur"})` : ")");
+  $("images").checked = showImages;
   $("followArrow").textContent = followOpen ? "▲" : "▼";
   const chips = $("chips");
   chips.style.display = followOpen ? "flex" : "none";
   chips.innerHTML = "";
-  c.names.forEach((n) => chips.appendChild(chip("👤 " + n, () => removeName(n))));
-  c.tickers.forEach((t) => chips.appendChild(chip("📈 " + t.symbol, () => removeTicker(t.symbol))));
+  c.names.forEach((n) => chips.appendChild(chip("👤 " + n, keyN(n), () => removeName(n))));
+  c.tickers.forEach((t) => chips.appendChild(chip("📈 " + t.symbol, keyT(t.symbol), () => removeTicker(t.symbol))));
   if (!c.names.length && !c.tickers.length) chips.innerHTML = '<span class="muted">Lista është bosh — shto një emër ose ticker.</span>';
 
   // Lajmet: vetëm X ditët e fundit dhe vetëm për ata që ndiqen aktualisht
   const cutoff = Date.now() - days * 86400000;
-  const names = new Set(c.names), tick = new Set(c.tickers.map((t) => t.symbol));
+  const names = new Set(c.names.filter((n) => !hidden.has(keyN(n))));
+  const tick = new Set(c.tickers.map((t) => t.symbol).filter((sy) => !hidden.has(keyT(sy))));
   const all = (data ? data.items : []).filter((it) =>
     it.t >= cutoff && (it.kind === "name" ? names.has(it.label) : tick.has(it.label)));
   const nN = all.filter((i) => i.kind === "name").length, nT = all.length - nN;
@@ -237,13 +257,21 @@ function render() {
       f.appendChild(b);
     });
 
-  $("list").innerHTML = shown.map((it) => `
-    <a class="news" href="${esc(it.link)}" target="_blank" rel="noopener">
+  $("list").innerHTML = shown.map((it) => {
+    const logo = favicon(it.src_url);
+    const img = !showImages ? "" : it.img
+      ? `<img class="thumb" loading="lazy" referrerpolicy="no-referrer" src="${esc(it.img)}" data-logo="${esc(logo)}" onerror="thumbFail(this)">`
+      : (logo ? `<img class="thumb logo" loading="lazy" src="${esc(logo)}" onerror="this.remove()">` : "");
+    return `
+    <a class="news" href="${esc(it.url || it.link)}" target="_blank" rel="noopener">
       <div class="top"><span class="tag ${it.kind}">${it.kind === "ticker" ? "📈 " : "👤 "}${esc(it.label)}</span>
         <span class="grow"></span><span>${fmtDate(it.t)}</span></div>
-      <div class="title">${esc(it.title)}</div>
-      ${it.source ? `<div class="src">${esc(it.source)}</div>` : ""}
-    </a>`).join("");
+      <div class="body">${img}<div class="grow">
+        <div class="title">${esc(it.title)}</div>
+        ${it.source ? `<div class="src">${esc(it.source)}</div>` : ""}
+      </div></div>
+    </a>`;
+  }).join("");
 
   if (!pollTimer && data) {
     const upd = data.updated ? " • përditësuar " + fmtDate(data.updated).slice(11) : "";
@@ -253,12 +281,27 @@ function render() {
   if (pending && !pollTimer) setStatus("⏳ Ndryshimet po përpunohen në server (~1–2 min)...");
 }
 
-function chip(text, onRemove) {
-  const b = document.createElement("button");
-  b.className = "chip";
-  b.innerHTML = esc(text) + "<b>✕</b>";
-  b.onclick = () => { if (confirm("Hiq nga lista?\n\n" + text)) onRemove(); };
-  return b;
+function chip(text, key, onRemove) {
+  const off = hidden.has(key);
+  const d = document.createElement("span");
+  d.className = "chip" + (off ? " off" : "");
+  d.innerHTML = `<button class="eye" title="${off ? "Shfaq" : "Fshih"}">${off ? "🚫" : "👁"}</button>` +
+                `<span class="lbl">${esc(text)}</span><button class="x" title="Fshi">✕</button>`;
+  d.querySelector(".eye").onclick = () => toggleHidden(key);
+  d.querySelector(".lbl").onclick = () => toggleHidden(key);
+  d.querySelector(".x").onclick = () => { if (confirm("Fshi përgjithmonë nga lista?\n\n" + text + "\n\n(Për ta fshehur vetëm përkohësisht, prek 👁.)")) onRemove(); };
+  return d;
+}
+
+function favicon(srcUrl) {
+  try { return srcUrl ? "https://www.google.com/s2/favicons?sz=128&domain=" + new URL(srcUrl).hostname : ""; }
+  catch (e) { return ""; }
+}
+// Nëse fotoja s'ngarkohet, vendos logon e burimit; nëse s'ka as atë, hiqe.
+function thumbFail(img) {
+  const logo = img.dataset.logo;
+  if (logo && img.src !== logo) { img.className = "thumb logo"; img.removeAttribute("referrerpolicy"); img.src = logo; img.onerror = () => img.remove(); }
+  else img.remove();
 }
 
 // ---------------- GitHub: ruajtja e listës dhe rifreskimi ----------------
@@ -433,6 +476,7 @@ $("btnDays").onclick = () => {
   if (!(v >= 1 && v <= 365)) { alert("Shkruaj një numër ditësh nga 1 deri në 365 (p.sh. 7, 30, 90)."); $("days").value = days; return; }
   days = v; LS.set("days", v); render();
 };
+$("images").onchange = () => { showImages = $("images").checked; LS.set("images", showImages); render(); };
 $("followHead").onclick = () => { followOpen = !followOpen; LS.set("followOpen", followOpen); render(); };
 $("btnRefresh").onclick = refreshNow;
 
