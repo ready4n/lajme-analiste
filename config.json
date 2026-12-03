@@ -20,6 +20,10 @@
     {
       "symbol": "MSTR",
       "company": "Strategy Inc Common Stock Class A"
+    },
+    {
+      "symbol": "IBKR",
+      "company": "Interactive Brokers Group Inc. Class A Common Stock"
     }
   ]
 }
