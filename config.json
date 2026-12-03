@@ -24,6 +24,10 @@
     {
       "symbol": "IBKR",
       "company": "Interactive Brokers Group Inc. Class A Common Stock"
+    },
+    {
+      "symbol": "ORCL",
+      "company": "Oracle Corporation Common Stock"
     }
   ]
 }
