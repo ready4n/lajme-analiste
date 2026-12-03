@@ -93,6 +93,10 @@
   .pager button { border: 0; border-radius: 8px; background: var(--line); color: var(--text); font-size: 14px;
                   font-weight: 600; padding: 6px 12px; }
   .pager button.on { background: #1565c0; color: #fff; }
+  .blk { flex: none; border: 1px solid var(--line); border-radius: 8px; padding: 2px 6px; font-size: 12px;
+         background: var(--bg); color: var(--text); margin-left: 4px; }
+  .srcchip { border: 1px solid var(--line); border-radius: 14px; background: var(--bg); color: var(--text);
+             font-size: 12px; padding: 5px 9px; margin: 3px 3px 0 0; }
   .btn.full { width: 100%; display: block; margin-bottom: 8px; white-space: nowrap; }
   .page { position: fixed; inset: 0; z-index: 15; background: var(--bg); overflow-y: auto; display: none;
           -webkit-overflow-scrolling: touch; }
@@ -186,6 +190,17 @@
         📖 <b>Reading Mode:</b> lajmi hapet në Safari — shtyp <b>aA → Show Reader</b> në shiritin e adresës për tekstin e pastër.<br>
         🇦🇱 <b>Shqip:</b> butoni 🇦🇱 te çdo lajm e hap artikullin të përkthyer me Google Translate (kërkon internet).
       </div>
+    </div>
+    <div class="card">
+      <h3>🚫 Burime të bllokuara</h3>
+      <div class="muted">Lajmet nga këto faqe nuk shfaqen. Mund të bllokosh edhe me butonin 🚫 te çdo lajm. Prek ✕ për ta zhbllokuar.</div>
+      <div class="chips" id="blockedChips"></div>
+      <div class="row" style="margin-top:8px">
+        <input type="text" id="blockInput" placeholder="p.sh. Benzinga ose tipranks.com" autocapitalize="off" autocorrect="off">
+        <button class="btn" style="background:#c62828" id="blockAdd">Blloko</button>
+      </div>
+      <div class="muted" style="margin-top:8px">Burimet aktuale — prek për ta bllokuar:</div>
+      <div id="srcSugg"></div>
     </div>
     <div class="card">
       <div class="follow-head"><span id="followTitle">Duke ndjekur</span></div>
@@ -320,12 +335,50 @@ function newsHtml(it) {
   const isNew = unread.has(it.link);
   return `
     <div class="news ${isNew ? "unread" : ""}" data-href="${esc(it.url || it.link)}" data-link="${esc(it.link)}">
-      <div class="top">${isNew ? '<span class="gdot"></span>' : ""}<span>${fmtDate(it.t)}</span><span class="grow"></span>${tr}</div>
+      <div class="top">${isNew ? '<span class="gdot"></span>' : ""}<span>${fmtDate(it.t)}</span><span class="grow"></span>${tr}<button class="blk" data-block="${esc(it.source || hostOf(it.src_url))}" title="Blloko burimin">🚫</button></div>
       <div class="body">${img}<div class="grow">
         <div class="title">${esc(it.title)}</div>
         ${it.source ? `<div class="src">${esc(it.source)}</div>` : ""}
       </div></div>
     </div>`;
+}
+
+// ---------------- Burimet e bllokuara (vetëm në këtë telefon) ----------------
+let blocked = new Set(LS.get("blocked", []));
+function hostOf(u) { try { return new URL(u).hostname.toLowerCase().replace(/^www\./, ""); } catch (e) { return ""; } }
+function isBlocked(it) {
+  if (!blocked.size) return false;
+  const src = (it.source || "").trim().toLowerCase();
+  if (src && blocked.has(src)) return true;
+  const h = hostOf(it.src_url);
+  return !!h && [...blocked].some((b) => b.includes(".") && (h === b.replace(/^www\./, "") || h.endsWith("." + b.replace(/^www\./, ""))));
+}
+function blockSource(name) {
+  const v = (name || "").trim().toLowerCase().replace(/^https?:\/\//, "").replace(/\/+$/, "");
+  if (!v) return;
+  blocked.add(v); LS.set("blocked", [...blocked]); render();
+}
+function unblockSource(v) { blocked.delete(v); LS.set("blocked", [...blocked]); render(); }
+
+function renderBlocked() {
+  const bc = $("blockedChips"); bc.innerHTML = "";
+  [...blocked].sort().forEach((b) => {
+    const x = document.createElement("span"); x.className = "chip";
+    x.innerHTML = `<span class="lbl">${esc(b)}</span><button class="x" title="Zhblloko">✕</button>`;
+    x.querySelector(".x").onclick = () => unblockSource(b);
+    bc.appendChild(x);
+  });
+  const counts = new Map();
+  (data ? data.items : []).forEach((it) => {
+    if (isBlocked(it) || !it.source) return;
+    const k = it.source.trim(); counts.set(k, (counts.get(k) || 0) + 1);
+  });
+  const sg = $("srcSugg"); sg.innerHTML = "";
+  [...counts.entries()].sort((a, b) => b[1] - a[1]).slice(0, 20).forEach(([n, c]) => {
+    const x = document.createElement("button"); x.className = "srcchip"; x.textContent = `${n} (${c})`;
+    x.onclick = () => blockSource(n);
+    sg.appendChild(x);
+  });
 }
 
 function render() {
@@ -347,8 +400,9 @@ function render() {
   const cutoff = Date.now() - days * 86400000;
   const names = new Set(c.names.filter((n) => !hidden.has(keyN(n))));
   const tick = new Set(c.tickers.map((t) => t.symbol).filter((sy) => !hidden.has(keyT(sy))));
+  renderBlocked();
   const all = (data ? data.items : []).filter((it) =>
-    it.t >= cutoff && (it.kind === "name" ? names.has(it.label) : tick.has(it.label)));
+    it.t >= cutoff && !isBlocked(it) && (it.kind === "name" ? names.has(it.label) : tick.has(it.label)));
   const nN = all.filter((i) => i.kind === "name").length, nT = all.length - nN;
   const shown = all.filter((i) => filter === "ALL" || (filter === "NAMES" ? i.kind === "name" : i.kind === "ticker"));
 
@@ -601,6 +655,8 @@ $("btnDays").onclick = () => {
   if (!(v >= 1 && v <= 365)) { alert("Shkruaj një numër ditësh nga 1 deri në 365 (p.sh. 7, 30, 90)."); $("days").value = days; return; }
   days = v; LS.set("days", v); render();
 };
+$("blockAdd").onclick = () => { blockSource($("blockInput").value); $("blockInput").value = ""; };
+$("blockInput").onkeydown = (e) => { if (e.key === "Enter") $("blockAdd").click(); };
 $("images").onchange = () => { showImages = $("images").checked; LS.set("images", showImages); render(); };
 $("btnRefresh").onclick = refreshNow;
 
@@ -613,6 +669,13 @@ $("btnSettings").onclick = openSettings;
 $("btnBack").onclick = () => $("settingsPage").classList.remove("show");
 // Hap lajmin (karta e plotë është e prekshme)
 $("list").addEventListener("click", (e) => {
+  const bl = e.target.closest("[data-block]");
+  if (bl) {
+    e.stopPropagation();
+    const n = bl.dataset.block;
+    if (n && confirm(`🚫 Blloko burimin "${n}"?\n\nLajmet e tij nuk do të shfaqen më. Zhbllokohet te ⚙️ Cilësimet.`)) blockSource(n);
+    return;
+  }
   const pg = e.target.closest("[data-pg]");
   if (pg) { groupPage.set(pg.dataset.pg, +pg.dataset.page); render(); return; }
   const gh = e.target.closest(".gh");
