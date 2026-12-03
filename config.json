@@ -29,6 +29,10 @@
     {
       "symbol": "ORCL",
       "company": "Oracle Corporation Common Stock"
+    },
+    {
+      "symbol": "ASAN",
+      "company": "Asana Inc. Class A Common Stock"
     }
   ]
 }
