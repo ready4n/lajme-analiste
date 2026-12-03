@@ -36,6 +36,10 @@
     {
       "symbol": "ASAN",
       "company": "Asana Inc. Class A Common Stock"
+    },
+    {
+      "symbol": "BTCOIN",
+      "company": ""
     }
   ]
 }
