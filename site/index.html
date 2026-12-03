@@ -97,6 +97,15 @@
          background: var(--bg); color: var(--text); margin-left: 4px; }
   .srcchip { border: 1px solid var(--line); border-radius: 14px; background: var(--bg); color: var(--text);
              font-size: 12px; padding: 5px 9px; margin: 3px 3px 0 0; }
+  .crow { background: var(--card); border-radius: 12px; padding: 10px; margin-bottom: 8px; }
+  .crow .seg button { border: 1px solid var(--line); background: var(--bg); color: var(--text); border-radius: 14px;
+                      font-size: 13px; padding: 5px 10px; }
+  .crow .seg button.on { background: #1565c0; color: #fff; border-color: #1565c0; }
+  .res { background: #e3f2fd; color: #0d47a1; border-radius: 14px; padding: 14px; }
+  @media (prefers-color-scheme: dark) { .res { background: #102a43; color: #bbdefb; } }
+  .res .ln { display: flex; justify-content: space-between; gap: 10px; padding: 3px 0; font-size: 14px; }
+  .res .ln b { font-size: 15px; } .res .ln.big b { font-size: 19px; }
+  .lbl2 { font-size: 12px; color: var(--muted); display: block; margin-bottom: 3px; }
   .btn.full { width: 100%; display: block; margin-bottom: 8px; white-space: nowrap; }
   .page { position: fixed; inset: 0; z-index: 15; background: var(--bg); overflow-y: auto; display: none;
           -webkit-overflow-scrolling: touch; }
@@ -140,6 +149,7 @@
   <header>
     <h1>Lajme – Analistë</h1>
     <button id="btnVideo" class="vbtn" title="Video">📺 Video</button>
+    <button id="btnCalc" title="Kalkulator">🧮</button>
     <button id="btnRefresh" title="Rifresko">🔄</button>
     <button id="btnSettings" title="Cilësimet">⚙️</button>
   </header>
@@ -164,6 +174,33 @@
   <div id="list"></div>
   <p class="muted">💡 Prek një lajm për ta hapur. 🇦🇱 e hap të përkthyer në shqip (Google Translate). Lajmet përditësohen automatikisht çdo 30 minuta.</p>
 </main>
+
+<!-- Faqja: Kalkulator -->
+<div class="page" id="calcPage">
+  <div class="topbar"><header>
+    <button id="calcBack" title="Mbrapa">←</button>
+    <h1 id="calcTitle">🧮 Kalkulator</h1>
+    <button id="calcClear" style="width:auto;padding:0 10px;font-size:13px">Pastro</button>
+  </header></div>
+  <main>
+    <div class="card">
+      <h3>Pozicioni që ke</h3>
+      <label class="lbl2">Ticker (p.sh. NVDA)</label>
+      <input type="text" id="cTicker" style="text-transform:uppercase" autocapitalize="characters" autocorrect="off" spellcheck="false">
+      <div class="row" style="margin-top:8px">
+        <div class="grow"><label class="lbl2">Shares</label><input type="text" inputmode="decimal" id="cShares"></div>
+        <div class="grow"><label class="lbl2">Avg ($)</label><input type="text" inputmode="decimal" id="cAvg"></div>
+      </div>
+      <div class="row" style="margin-top:10px;justify-content:space-between">
+        <span class="muted" style="font-size:14px">Vlera që të ka kushtuar:</span><b id="cCost" style="font-size:18px">$0.00</b>
+      </div>
+    </div>
+    <h3 style="margin:6px 2px 8px;font-size:16px">Shto ose hiq shares</h3>
+    <div id="cRows"></div>
+    <button class="btn ghost" id="cAddRow" style="width:100%;border:1px solid var(--line);margin-bottom:10px">+ Shto veprim tjetër</button>
+    <div class="res" id="cRes"></div>
+  </main>
+</div>
 
 <!-- Faqja: Cilësimet -->
 <div class="page" id="settingsPage">
@@ -806,6 +843,99 @@ $("vvol").oninput = () => {
 $("vbig").onclick = () => { $("video").classList.toggle("big"); $("vbig").textContent = $("video").classList.contains("big") ? "🗗" : "⛶"; };
 vRenderBar(); vLoad();
 
+
+
+// ---------------- 🧮 Kalkulatori i pozicionit (ruhet vetëm në këtë telefon) ----------------
+let calc = LS.get("calc", { ticker: "", shares: "", avg: "", rows: [{ buy: true, qty: "", price: "" }] });
+const cnum = (v) => { const n = parseFloat(String(v || "").trim().replace(",", ".")); return isFinite(n) ? n : null; };
+const money = (v) => (v < 0 ? "−$" : "$") + Math.abs(v).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const qfmt = (v) => Number.isInteger(v) ? v.toLocaleString("en-US") : String(+v.toFixed(4));
+
+function calcCompute() {
+  const s0 = cnum(calc.shares) || 0, a0 = cnum(calc.avg) || 0;
+  let s = s0, cost = s0 * a0, be = cost, realized = 0, warning = null;
+  calc.rows.forEach((r, i) => {
+    const x = cnum(r.qty), y = cnum(r.price);
+    if (x === null || y === null || x <= 0 || y < 0) return;
+    if (r.buy) { s += x; cost += x * y; be += x * y; return; }
+    let q = x;
+    if (q > s + 1e-9) { warning = `Rreshti ${i + 1}: shet më shumë shares (${qfmt(q)}) se sa ke (${qfmt(s)}). U llogarit vetëm ${qfmt(s)}.`; q = s; }
+    if (q <= 0) return;
+    const avg = cost / s;
+    realized += q * (y - avg); cost -= q * avg; be -= q * y; s -= q;
+  });
+  if (s < 1e-9) { s = 0; cost = 0; }
+  return { startCost: s0 * a0, shares: s, avg: s > 0 ? cost / s : null, cost, realized, be: s > 0 ? be / s : null, warning };
+}
+
+function calcSave() { LS.set("calc", calc); }
+
+function calcRenderRows() {
+  $("cRows").innerHTML = calc.rows.map((r, i) => `
+    <div class="crow">
+      <div class="row seg">
+        <span class="muted">${i + 1}.</span>
+        <button data-i="${i}" data-buy="1" class="${r.buy ? "on" : ""}">➕ Bli</button>
+        <button data-i="${i}" data-buy="0" class="${!r.buy ? "on" : ""}">➖ Shit</button>
+        <span class="grow"></span>
+        <button data-del="${i}" style="border:0;background:none;color:var(--muted);font-size:16px">✕</button>
+      </div>
+      <div class="row" style="margin-top:8px">
+        <div class="grow"><label class="lbl2">Sasia X</label><input type="text" inputmode="decimal" data-q="${i}" value="${esc(r.qty)}"></div>
+        <div class="grow"><label class="lbl2">Çmimi Y ($)</label><input type="text" inputmode="decimal" data-p="${i}" value="${esc(r.price)}"></div>
+      </div>
+      <div class="muted" data-line="${i}" style="margin-top:4px"></div>
+    </div>`).join("");
+}
+
+function calcRenderResult() {
+  const r = calcCompute();
+  const t = (calc.ticker || "").toUpperCase();
+  $("calcTitle").textContent = "🧮 Kalkulator" + (t ? " · " + t : "");
+  $("cCost").textContent = money(r.startCost);
+  calc.rows.forEach((row, i) => {
+    const el = document.querySelector(`[data-line="${i}"]`); if (!el) return;
+    const x = cnum(row.qty), y = cnum(row.price);
+    el.textContent = x !== null && y !== null ? `${row.buy ? "Blen" : "Shet"} ${qfmt(x)} × ${money(y)} = ${money(x * y)}` : "";
+  });
+  const hasSell = calc.rows.some((row) => !row.buy && cnum(row.qty) !== null && cnum(row.price) !== null);
+  $("cRes").innerHTML = `
+    <div style="font-weight:700;margin-bottom:6px">Rezultati për gjithë pozicionin${t ? " (" + esc(t) + ")" : ""}</div>
+    ${r.warning ? `<div style="color:#c62828;font-size:12px;margin-bottom:4px">⚠️ ${esc(r.warning)}</div>` : ""}
+    <div class="ln"><span>Shares gjithsej</span><b>${qfmt(r.shares)}</b></div>
+    <div class="ln big"><span>Avg e re (metoda e brokerit)</span><b>${r.avg !== null ? money(r.avg) : "—"}</b></div>
+    <div class="ln"><span>Kostoja totale e re</span><b>${money(r.cost)}</b></div>
+    ${hasSell ? `<hr style="border:0;border-top:1px solid rgba(13,71,161,.2)">
+    <div class="ln"><span>Fitimi/humbja e realizuar</span><b style="color:${r.realized >= 0 ? "#2e7d32" : "#c62828"}">${money(r.realized)}</b></div>
+    <div class="ln big"><span>Çmimi i barazimit (break-even)</span><b>${r.be === null ? "—" : r.be <= 0 ? "≤ $0 (e ke rikuperuar koston)" : money(r.be)}</b></div>
+    <div style="font-size:11px;opacity:.75">Te shitja, avg e brokerit s'ndryshon; break-even zbret paratë e shitjeve nga kostoja.</div>` : ""}`;
+}
+
+function calcOpen() {
+  $("cTicker").value = calc.ticker; $("cShares").value = calc.shares; $("cAvg").value = calc.avg;
+  calcRenderRows(); calcRenderResult();
+  $("calcPage").classList.add("show");
+}
+$("btnCalc").onclick = calcOpen;
+$("calcBack").onclick = () => $("calcPage").classList.remove("show");
+$("calcClear").onclick = () => { calc = { ticker: "", shares: "", avg: "", rows: [{ buy: true, qty: "", price: "" }] }; calcSave(); calcOpen(); };
+$("cTicker").oninput = () => { calc.ticker = $("cTicker").value.toUpperCase().slice(0, 10); calcSave(); calcRenderResult(); };
+$("cShares").oninput = () => { calc.shares = $("cShares").value; calcSave(); calcRenderResult(); };
+$("cAvg").oninput = () => { calc.avg = $("cAvg").value; calcSave(); calcRenderResult(); };
+$("cAddRow").onclick = () => { calc.rows.push({ buy: true, qty: "", price: "" }); calcSave(); calcRenderRows(); calcRenderResult(); };
+$("cRows").addEventListener("input", (e) => {
+  const q = e.target.dataset.q, p = e.target.dataset.p;
+  if (q !== undefined) calc.rows[+q].qty = e.target.value;
+  if (p !== undefined) calc.rows[+p].price = e.target.value;
+  calcSave(); calcRenderResult();
+});
+$("cRows").addEventListener("click", (e) => {
+  const b = e.target.closest("[data-buy]"), d = e.target.closest("[data-del]");
+  if (b) { calc.rows[+b.dataset.i].buy = b.dataset.buy === "1"; }
+  else if (d) { calc.rows.splice(+d.dataset.del, 1); if (!calc.rows.length) calc.rows.push({ buy: true, qty: "", price: "" }); }
+  else return;
+  calcSave(); calcRenderRows(); calcRenderResult();
+});
 
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
 data = LS.get("lastNews", null);
