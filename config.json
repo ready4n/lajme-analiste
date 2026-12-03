@@ -8,5 +8,10 @@
     "Harlan Sur JP Morgan",
     "Michael Burry"
   ],
-  "tickers": []
+  "tickers": [
+    {
+      "symbol": "USAR",
+      "company": "USA Rare Earth Inc. Class A Common Stock"
+    }
+  ]
 }
