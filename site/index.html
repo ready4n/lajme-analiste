@@ -78,6 +78,21 @@
   #video.big #vbox { flex: 1; aspect-ratio: auto; }
   #video .vol { display: flex; align-items: center; gap: 6px; padding: 2px 8px 6px; }
   #video .vol input { flex: 1; accent-color: #64b5f6; }
+  .grp { background: var(--card); border-radius: 14px; overflow: hidden; margin-bottom: 10px; }
+  .grp .gh { display: flex; align-items: center; gap: 8px; padding: 10px 12px 4px; cursor: pointer; font-size: 13px; }
+  .grp .gh .cnt { color: var(--muted); font-size: 12px; }
+  .grp .gh .nw { color: #2e7d32; font-weight: 600; font-size: 12px; display: inline-flex; align-items: center; gap: 5px; }
+  .grp .gh .arr { color: var(--muted); font-size: 12px; margin-left: auto; }
+  .grp .news { border-radius: 0; margin: 0; border-top: 1px solid var(--line); }
+  .grp .gh + .news { border-top: 0; }
+  .gdot { width: 10px; height: 10px; border-radius: 5px; background: #2e7d32; display: inline-block; flex: none;
+          animation: gpulse 1.6s ease-in-out infinite; }
+  @keyframes gpulse { 0%,100% { opacity: .25; } 50% { opacity: 1; } }
+  .news.unread .title { font-weight: 700; }
+  .pager { display: flex; gap: 6px; justify-content: center; flex-wrap: wrap; padding: 8px; border-top: 1px solid var(--line); }
+  .pager button { border: 0; border-radius: 8px; background: var(--line); color: var(--text); font-size: 14px;
+                  font-weight: 600; padding: 6px 12px; }
+  .pager button.on { background: #1565c0; color: #fff; }
   .btn.full { width: 100%; display: block; margin-bottom: 8px; white-space: nowrap; }
   .page { position: fixed; inset: 0; z-index: 15; background: var(--bg); overflow-y: auto; display: none;
           -webkit-overflow-scrolling: touch; }
@@ -256,7 +271,9 @@ async function loadNews() {
   try {
     const r = await fetch("news.json?t=" + Date.now(), { cache: "no-store" });
     if (!r.ok) throw new Error("HTTP " + r.status);
-    data = await r.json();
+    const fresh = await r.json();
+    if (!data || fresh.updated !== data.updated || !LS.get("readInit", false)) trackNew(fresh);
+    data = fresh;
     LS.set("lastNews", data);
     // nëse serveri i ka marrë ndryshimet tona, s'kemi më "pending"
     if (pending && data.updated > pending.at) { pending = null; LS.del("pendingCfg"); }
@@ -274,6 +291,42 @@ function fmtDate(ms) {
   return `${p(d.getDate())}/${p(d.getMonth() + 1)}/${d.getFullYear()} ${p(d.getHours())}:${p(d.getMinutes())}`;
 }
 function esc(s) { return String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); }
+
+const PER_PAGE = 7;
+const openGroups = new Set(), groupPage = new Map();
+// ---------------- Lajmet e reja të pahapura (pika jeshile) ----------------
+let unread = new Set(LS.get("unread", []));
+function trackNew(d) {
+  const known = new Set(LS.get("known", []));
+  const prevLabels = new Set(LS.get("labels", []));
+  const links = new Set(d.items.map((i) => i.link));
+  if (LS.get("readInit", false)) {
+    d.items.forEach((i) => { if (!known.has(i.link) && prevLabels.has(i.kind + ":" + i.label)) unread.add(i.link); });
+  }
+  unread = new Set([...unread].filter((l) => links.has(l)));
+  const labels = [...new Set(d.items.map((i) => i.kind + ":" + i.label))]
+    .concat((d.names || []).map((n) => "name:" + n), (d.tickers || []).map((t) => "ticker:" + t.symbol));
+  LS.set("known", [...links]); LS.set("labels", labels); LS.set("unread", [...unread]); LS.set("readInit", true);
+}
+function markRead(links) { links.forEach((l) => unread.delete(l)); LS.set("unread", [...unread]); }
+
+function newsHtml(it) {
+  const logo = favicon(it.src_url);
+  const img = !showImages ? "" : it.img
+    ? `<img class="thumb" loading="lazy" referrerpolicy="no-referrer" src="${esc(it.img)}" data-logo="${esc(logo)}" onerror="thumbFail(this)">`
+    : (logo ? `<img class="thumb logo" loading="lazy" src="${esc(logo)}" onerror="this.remove()">` : "");
+  const tr = it.url
+    ? `<a class="tr" href="https://translate.google.com/translate?sl=auto&tl=sq&u=${encodeURIComponent(it.url)}" target="_blank" rel="noopener" onclick="event.stopPropagation()">🇦🇱</a>` : "";
+  const isNew = unread.has(it.link);
+  return `
+    <div class="news ${isNew ? "unread" : ""}" data-href="${esc(it.url || it.link)}" data-link="${esc(it.link)}">
+      <div class="top">${isNew ? '<span class="gdot"></span>' : ""}<span>${fmtDate(it.t)}</span><span class="grow"></span>${tr}</div>
+      <div class="body">${img}<div class="grow">
+        <div class="title">${esc(it.title)}</div>
+        ${it.source ? `<div class="src">${esc(it.source)}</div>` : ""}
+      </div></div>
+    </div>`;
+}
 
 function render() {
   const c = cfg();
@@ -309,25 +362,41 @@ function render() {
       f.appendChild(b);
     });
 
-  $("list").innerHTML = (!c.names.length && !c.tickers.length)
+  // Kutitë: një për çdo emër/ticker, renditur sipas lajmit më të fundit.
+  // E mbyllur: lajmi i fundit. E hapur: 7 lajme për faqe + faqet 1, 2, 3…
+  const groups = new Map();
+  shown.forEach((it) => {
+    const k = it.kind + ":" + it.label;
+    if (!groups.has(k)) groups.set(k, { key: k, kind: it.kind, label: it.label, items: [] });
+    groups.get(k).items.push(it);
+  });
+  const glist = [...groups.values()];
+  glist.forEach((g) => g.items.sort((a, b) => b.t - a.t));
+  glist.sort((a, b) => b.items[0].t - a.items[0].t);
+  let html = (!c.names.length && !c.tickers.length)
     ? '<p class="muted">Lista është bosh — shto një emër ose ticker te ⚙️ Cilësimet.</p>' : "";
-  $("list").innerHTML += shown.map((it) => {
-    const logo = favicon(it.src_url);
-    const img = !showImages ? "" : it.img
-      ? `<img class="thumb" loading="lazy" referrerpolicy="no-referrer" src="${esc(it.img)}" data-logo="${esc(logo)}" onerror="thumbFail(this)">`
-      : (logo ? `<img class="thumb logo" loading="lazy" src="${esc(logo)}" onerror="this.remove()">` : "");
-    const tr = it.url
-      ? `<a class="tr" href="https://translate.google.com/translate?sl=auto&tl=sq&u=${encodeURIComponent(it.url)}" target="_blank" rel="noopener" onclick="event.stopPropagation()">🇦🇱</a>` : "";
-    return `
-    <div class="news" data-href="${esc(it.url || it.link)}">
-      <div class="top"><span class="tag ${it.kind}">${it.kind === "ticker" ? "📈 " : "👤 "}${esc(it.label)}</span>
-        <span class="grow"></span><span>${fmtDate(it.t)}</span>${tr}</div>
-      <div class="body">${img}<div class="grow">
-        <div class="title">${esc(it.title)}</div>
-        ${it.source ? `<div class="src">${esc(it.source)}</div>` : ""}
-      </div></div>
-    </div>`;
-  }).join("");
+  glist.forEach((g) => {
+    const nNew = g.items.filter((it) => unread.has(it.link)).length;
+    const open = openGroups.has(g.key);
+    html += `<div class="grp"><div class="gh" data-group="${esc(g.key)}">
+      <span class="tag ${g.kind}">${g.kind === "ticker" ? "📈 " : "👤 "}${esc(g.label)}</span>
+      <span class="cnt">${g.items.length} lajme</span>
+      ${nNew ? `<span class="nw"><span class="gdot"></span>${nNew} ${nNew === 1 ? "e re" : "të reja"}</span>` : ""}
+      <span class="arr">${open ? "▲" : "▼"}</span></div>`;
+    if (!open) {
+      html += newsHtml(g.items[0]).replace('class="news', 'data-expand="' + esc(g.key) + '" class="news');
+    } else {
+      const pages = Math.ceil(g.items.length / PER_PAGE);
+      const p = Math.min(groupPage.get(g.key) || 0, pages - 1);
+      html += g.items.slice(p * PER_PAGE, p * PER_PAGE + PER_PAGE).map(newsHtml).join("");
+      if (pages > 1) {
+        html += '<div class="pager">' + Array.from({ length: pages }, (_, i) =>
+          `<button class="${i === p ? "on" : ""}" data-page="${i}" data-pg="${esc(g.key)}">${i + 1}</button>`).join("") + "</div>";
+      }
+    }
+    html += "</div>";
+  });
+  $("list").innerHTML = html;
 
   if (!pollTimer && data) {
     const upd = data.updated ? " • përditësuar " + fmtDate(data.updated).slice(11) : "";
@@ -449,7 +518,7 @@ function startPolling() {
       const d = await r.json();
       if (d.updated > before && (!pending || d.updated > pending.at)) {
         clearInterval(pollTimer); pollTimer = null;
-        data = d; LS.set("lastNews", d);
+        trackNew(d); data = d; LS.set("lastNews", d);
         pending = null; LS.del("pendingCfg");
         render(); return;
       }
@@ -544,8 +613,21 @@ $("btnSettings").onclick = openSettings;
 $("btnBack").onclick = () => $("settingsPage").classList.remove("show");
 // Hap lajmin (karta e plotë është e prekshme)
 $("list").addEventListener("click", (e) => {
+  const pg = e.target.closest("[data-pg]");
+  if (pg) { groupPage.set(pg.dataset.pg, +pg.dataset.page); render(); return; }
+  const gh = e.target.closest(".gh");
+  const exp = e.target.closest("[data-expand]");
+  if ((gh || exp) && !e.target.closest("a")) {
+    const k = gh ? gh.dataset.group : exp.dataset.expand;
+    if (openGroups.has(k)) { openGroups.delete(k); groupPage.delete(k); } else openGroups.add(k);
+    render(); return;
+  }
   const card = e.target.closest(".news");
-  if (card && !e.target.closest("a")) window.open(card.dataset.href, "_blank", "noopener");
+  if (card && !e.target.closest("a")) {
+    markRead([card.dataset.link]);
+    window.open(card.dataset.href, "_blank", "noopener");
+    setTimeout(render, 300);
+  } else if (card) { markRead([card.dataset.link]); setTimeout(render, 300); }
 });
 $("tokenSave").onclick = async () => {
   const v = $("tokenInput").value.trim();
