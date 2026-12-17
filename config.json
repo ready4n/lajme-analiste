@@ -49,6 +49,10 @@
     {
       "symbol": "NVO",
       "company": "Novo Nordisk A/S Common Stock"
+    },
+    {
+      "symbol": "CSCO",
+      "company": "Cisco Systems Inc. Common Stock (DE)"
     }
   ]
 }
