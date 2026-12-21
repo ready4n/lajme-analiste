@@ -53,6 +53,10 @@
     {
       "symbol": "CSCO",
       "company": "Cisco Systems Inc. Common Stock (DE)"
+    },
+    {
+      "symbol": "VXUS",
+      "company": ""
     }
   ]
 }
